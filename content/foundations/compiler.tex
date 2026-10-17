@@ -73,13 +73,13 @@ It keeps only the nesting structure:
 \begin{figure}[H]
 	\centering
 	\input{figures/comp_ast.tikz}
-	\caption{Abstract syntax tree for \mono{total + 1 * 2}. The shape groups \mono{1 * 2} first, encoding that multiplication binds tighter than addition.}
+	\caption{Abstract syntax tree for \mono{-total + 2 * 3}.}
 	\label{fig:ast}
 \end{figure}
 
 The tree shape is what concretizes precedence and associativity.
 For example, if the grammar defines that multiplication binds tighter than addition,
-the parser must nest it deeper.
+the parser encodes that by grouping it first, thereby nesting it deeper in the AST.
 Or if a repeated operator is defined to group in a fixed direction,
 the parser encodes this as nested structure,
 e.g.\ \mono{a - b - c} as \mono{(a - b) - c} (left-associative).
