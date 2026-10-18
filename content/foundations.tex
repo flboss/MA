@@ -139,20 +139,18 @@ and with \mono{roles} on the other.
 \label{sec:models}
 
 Before the relational model, databases stored records in fixed navigational structures.
-The hierarchical model organises records as a tree:
-Every record has exactly one parent, except the root.\footnote{
-	A tree graph is a structure of nodes:
-	one node, the root, has no parent,
-	every other node has exactly one parent.
-	The nodes belonging to another node are its children,
-	and nodes without children are leaves.
-}
+The hierarchical model organises records as a tree.
+A tree graph is a structure of nodes:
+one node, the root, has no parent, every other node has exactly one parent.
+The nodes belonging to another node are its children,
+and nodes without children are leaves.
 This was the model used by systems such as IBM's IMS of the late 1960s.
 Navigation follows the parent-child links down,
 which is simple conceptually, but the fixed tree structure limits what is representable.
 Anything with more than one natural parent, like a user holding several roles,
 cannot be represented without duplicating data
-or bypassing the tree structure with cross-links.
+or bypassing the tree structure with cross-links,
+which brings its own difficulties in hierarchical storage formats.
 
 The network model loosened this restriction by letting records take part in
 several named relationships at once, each with an owner and its members,
@@ -164,19 +162,19 @@ with programs written against concrete access paths.
 The relational model displaced both by describing data
 ``with its natural structure only---that is, without superimposing
 any additional structure for machine representation purposes''\autocite{codd1970}.
-Queries state what is wanted, and the system decides how to best reach it.
+Queries state what is wanted, and the system decides how best to reach it.
 Graph databases in the modern sense take other approaches again,
 storing graphs natively with pattern-matching query languages.
 
 Grove borrows ideas from the hierarchical model
 without being tied to hierarchical storage.
 It presents an ordinary relational database
-as a set of navigable trees of owned objects,
+as a set of navigable trees of owned or referenced objects,
 abstracting over the flat structure of keys and joins,
 and exposing a nested view to the user.
-Because the tree is only a layered view,
+Because the trees are only a layered view,
 the relational storage retains most of its features,
-for example many-to-many relationships work through join tables
+for example many-to-many relationships work invisibly through join tables
 exactly as they would on the underlying relational database,
 which a true hierarchical store cannot express.
 A tree fits data with natural ownership best,

@@ -10,7 +10,7 @@ it is also called a transpiler or a source-to-source compiler.
 Modern compilation consists of several passes,
 each turning one representation into the next.
 A compiler then emits target code,
-while an interpreter evaluates its internal representation directly,
+whereas an interpreter evaluates its internal representation directly,
 for example by walking an abstract syntax tree or executing byte code.
 Many systems combine both approaches,
 for example a runtime may interpret an internal representation
@@ -32,7 +32,7 @@ everything else becomes a token:
 \begin{figure}[H]
 	\centering
 	\input{figures/comp_tokens.tikz}
-	\caption{The lexer groups source characters into tokens. Gaps between tokens are discarded whitespace.}
+	\caption{Tokenization of a simple SQL query.}
 	\label{fig:tokens}
 \end{figure}
 
@@ -46,10 +46,11 @@ such as an unterminated string literal.
 
 The parser arranges the stream of tokens produced by lexical analysis
 into a tree that mirrors the grammatical structure of the input.
-A grammar is a set of language rules describing how smaller parts form larger ones,
+A grammar is a set of language rules describing
+how language constructs are built and how they combine,
 for example that a comparison consists of two expressions joined by an operator.\footnote{
 	Grammars are often written in a standardized notation,
-	such as Extended Backus–Naur Form (EBNF),
+	such as Extended Backus-Naur Form (EBNF),
 	which defines a formal syntax to specify a language's syntax rules.
 }
 The tree the parser produces is an abstract syntax tree (AST).\footnote{
@@ -77,11 +78,11 @@ It keeps only the nesting structure:
 	\label{fig:ast}
 \end{figure}
 
-The tree shape is what concretizes precedence and associativity.
+Precedence and associativity are concretized by the tree shape.
 For example, if the grammar defines that multiplication binds tighter than addition,
-the parser encodes that by grouping it first, thereby nesting it deeper in the AST.
+the parser encodes this by grouping it first, thereby nesting it deeper in the AST.
 Or if a repeated operator is defined to group in a fixed direction,
-the parser encodes this as nested structure,
+the parser encodes that as nested structure,
 e.g.\ \mono{a - b - c} as \mono{(a - b) - c} (left-associative).
 A token that fits no rule at its position is a syntax error.
 Instead of stopping at the first invalid token,

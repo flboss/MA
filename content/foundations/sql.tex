@@ -64,7 +64,7 @@ FROM orders
 JOIN users ON orders.user_id = users.id;
 \end{sqlblock}
 
-A plain \mono{JOIN} is an inner join, which drops pairs that match nothing.
+A plain \mono{JOIN} is an inner join, which drops pairs on either side that match nothing.
 In the above statement, the result holds one row per order,
 each extended with its user's name.
 Multiple joins can be chained, which is how join tables are read.
@@ -111,15 +111,15 @@ It is itself not a value but the absence of one.
 Unlike \mono{0}, the empty string and false,
 which are ordinary values of their respective types,
 \mono{NULL} is distinct from every value of every type.
-Unknown values have special propagation behavior.
+Unknown values have special propagation behavior:
 Any comparison or arithmetic involving \mono{NULL}
 yields \mono{UNKNOWN} or \mono{NULL} rather than a concrete value,
 for example \mono{NULL = 1} is \mono{UNKNOWN} and \mono{1 + NULL} is \mono{NULL}.
 \mono{UNKNOWN} is a third truth value besides \mono{TRUE} and \mono{FALSE},
 which are known collectively as three-valued logic (3VL).
 This system requires careful handling of propagation rules
-and attention to the behavior of the value's consumer,
-for example \mono{WHERE} keeps only rows whose condition is \mono{TRUE},
+and attention to the behavior of the value's consumer.
+For example \mono{WHERE} keeps only rows whose condition is \mono{TRUE},
 whereas \mono{CHECK} constraints reject only \mono{FALSE},
 so \mono{UNKNOWN} does not always behave like either other truth value.
 The ordinary comparison operators cannot detect absence,
@@ -142,7 +142,7 @@ return \mono{NULL}, not zero.
 Functions like \mono{COUNT}, \mono{SUM}, \mono{AVG}, \mono{MIN} and \mono{MAX}
 collapse a set of rows into a single value.
 Without further clauses the whole result becomes one row.
-\mono{GROUP BY} separates rows sharing the same values to be aggregated separately,
+\mono{GROUP BY} groups rows sharing the same values to be aggregated separately,
 yielding one result row per group:
 
 \begin{sqlblock}
@@ -175,7 +175,7 @@ for example \mono{HAVING COUNT(*) > 1} keeps only users with more than one order
 
 A query can appear inside another query wherever a value, a list or a table is expected.
 Scalar subqueries in \mono{SELECT} must return a single row with a single column,
-and compute one value per result row:
+they compute one value per result row:
 
 \begin{sqlblock}
 SELECT name,
@@ -184,8 +184,8 @@ FROM users;
 \end{sqlblock}
 
 This returns the name and number of orders for each user.
-Because the inner query refers to an outer row (\mono{users.id}),
-it is correlated, which means it is evaluated once per outer row.
+Because the inner query refers to the outer row (\mono{users.id}),
+it is correlated, which means it is evaluated once for each outer row.
 An uncorrelated subquery is independent of the outer query and runs only once,
 for example a subquery on the right of \mono{IN},
 which must return any number of rows with a single column:
@@ -228,11 +228,11 @@ LEFT JOIN profiles ON profiles.user_id = users.id;
 \subsubsection{Window functions}
 
 Window functions compute over a group of related rows,
-called a partition, without collapsing them, unlike plain aggregation.
+called a partition, without collapsing them, unlike plain aggregation over groups.
 An \mono{OVER} clause defines the window,
-consisting of \mono{PARTITION BY}, which divides rows into groups,
-and \mono{ORDER BY} to order rows within each group.
-An empty \mono{OVER ()} takes the result over all rows as a single group.
+consisting of \mono{PARTITION BY}, which divides rows by a value
+(analogously to \mono{GROUP BY} in aggregation),
+and \mono{ORDER BY} to order rows within each partition.
 For example, \mono{ROW\_NUMBER()} numbers the rows of each partition in order:
 
 \begin{sqlblock}
@@ -263,6 +263,7 @@ The output order itself is unspecified without an outer \mono{ORDER BY}.
 Other window functions include \mono{RANK()}, which numbers with gaps for ties,
 and aggregates like \mono{SUM(total) OVER (PARTITION BY user\_id)},
 attaching each group's total to every row.
+An empty \mono{OVER ()} takes the result over all rows as a single partition.
 
 \subsubsection{Changing data}
 
@@ -276,11 +277,13 @@ UPDATE users SET email = 'bob-new@example.com' WHERE name = 'Bob';
 DELETE FROM users WHERE name = 'Carol';
 \end{sqlblock}
 
+Columns not provided in an \mono{INSERT} statement are assigned \mono{NULL}
+or a default value, if the schema defines one.
 Omitting \mono{WHERE} in \mono{UPDATE} or \mono{DELETE} affects every row.
 DML statements between \mono{BEGIN} and \mono{COMMIT} form a transaction.
 Either all of them take effect or,
 if any fails and the transaction is rolled back with \mono{ROLLBACK}, none does.
-This makes the entire transaction atomic.
+This makes transactions atomic.
 
 \subsubsection{Defining structure}
 
