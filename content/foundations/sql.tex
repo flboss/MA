@@ -73,14 +73,14 @@ yields one flat row per membership:
 
 \begin{table}[H]
 	\centering
-	\begin{tabular}{|l|l|}
+	\begin{tabular}{|l@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}}l|}
 		\hline
-		\texttt{user} & \texttt{role} \\
-		\hline
-		Alice         & admin         \\
-		Alice         & editor        \\
-		Bob           & editor        \\
-		\hline
+		\texttt{user} & \tiny\texttt{user\_roles.}\footnotesize\texttt{user\_id} & \tiny\texttt{user\_roles.}\footnotesize\texttt{role\_id} & \texttt{role} \\
+		\arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
+		Alice         & 1                                                        & 1                                                        & admin         \\
+		Alice         & 1                                                        & 2                                                        & editor        \\
+		Bob           & 2                                                        & 2                                                        & editor        \\
+		\arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
 	\end{tabular}
 	\caption{Rows from joining \mono{users} through \mono{user\_roles} to \mono{roles}.}
 	\label{tab:memberships}
