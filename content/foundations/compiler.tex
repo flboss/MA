@@ -4,30 +4,26 @@
 \label{sec:compiler}
 
 A compiler is a program that translates source code written in one language
-into an equivalent form in another language.
-When the target and source languages are both high-level languages,
-it is also called a transpiler or a source-to-source compiler.
-Modern compilation consists of several passes,
-each turning one representation into the next.
-A compiler then emits target code,
-whereas an interpreter evaluates its internal representation directly,
-for example by walking an abstract syntax tree or executing byte code.
-Many systems combine both approaches,
-for example a runtime may interpret an internal representation
-and decide to JIT-compile some portions to native code.\footnote{
-	Just-in-time (JIT) compilation translates code
-	into native machine code at runtime,
-	often to speed up frequently executed parts of a program.
+into an equivalent form in another language. When the target and source
+languages are both high-level languages, it is also called a transpiler or a
+source-to-source compiler. Modern compilation consists of several passes, each
+turning one representation into the next. A compiler then emits target code,
+whereas an interpreter evaluates its internal representation directly, for
+example by walking an abstract syntax tree or executing byte code. Many systems
+combine both approaches, for example a runtime may interpret an internal
+representation and decide to JIT-compile some portions to native
+code.\footnote{
+	Just-in-time (JIT) compilation translates code into native machine code at
+	runtime, often to speed up frequently executed parts of a program.
 }
 
 \subsubsection{Lexical analysis}
 
-Lexical analysis is normally the first pass of a compiler.
-The lexer reads the raw characters and groups them into tokens.
-Tokens are indivisible units, each with a kind, its payload
-and its position in the source for user-friendly diagnostics.
-Whitespace and comments typically carry no meaning and are discarded,
-everything else becomes a token:
+Lexical analysis is normally the first pass of a compiler. The lexer reads the
+raw characters and groups them into tokens. Tokens are indivisible units, each
+with a kind, its payload and its position in the source for user-friendly
+diagnostics. Whitespace and comments typically carry no meaning and are
+discarded, everything else becomes a token:
 
 \begin{figure}[H]
 	\centering
@@ -36,40 +32,36 @@ everything else becomes a token:
 	\label{fig:tokens}
 \end{figure}
 
-Keywords such as \mono{SELECT} are recognised by lookup in a fixed table,
-while identifiers, numbers and operators are recognised by their shape.
-The lexer knows nothing about syntactic structure,
-it only rejects input that forms no valid token at all,
-such as an unterminated string literal.
+Keywords such as \mono{SELECT} are recognised by lookup in a fixed table, while
+identifiers, numbers and operators are recognised by their shape. The lexer
+knows nothing about syntactic structure, it only rejects input that forms no
+valid token at all, such as an unterminated string literal.
 
 \subsubsection{Syntax analysis}
 
-The parser arranges the stream of tokens produced by lexical analysis
-into a tree that mirrors the grammatical structure of the input.
-A grammar is a set of language rules describing
-how language constructs are built and how they combine,
-for example that a comparison consists of two expressions joined by an operator.\footnote{
-	Grammars are often written in a standardized notation,
-	such as Extended Backus-Naur Form (EBNF),
-	which defines a formal syntax to specify a language's syntax rules.
+The parser arranges the stream of tokens produced by lexical analysis into a
+tree that mirrors the grammatical structure of the input. A grammar is a set of
+language rules describing how language constructs are built and how they
+combine, for example that a comparison consists of two expressions joined by an
+operator.\footnote{
+	Grammars are often written in a standardized notation, such as Extended
+	Backus-Naur Form (EBNF), which defines a formal syntax to specify a
+	language's syntax rules.
 }
 The tree the parser produces is an abstract syntax tree (AST).\footnote{
-	Some parsers first build the concrete syntax tree, also called the parse tree,
-	which in contrast records every token and derivation step,
-	and is simplified into the AST in an additional step.
-	Many parsers skip this intermediate form and emit AST nodes directly.
+	Some parsers first build the concrete syntax tree, also called the parse
+	tree, which in contrast records every token and derivation step, and is
+	simplified into the AST in an additional step. Many parsers skip this
+	intermediate form and emit AST nodes directly.
 }
-Similarly to a token, each node has a kind, naming the represented construct,
-a payload and a source position.
-The payload stores its specifics,
-and the node's children are the sub-constructs it is composed of.
-For example, a binary operation node stores its operator
-and always has exactly two children as its operands.
-Leaves hold the parts that no longer decompose,
-typically identifiers and literals, whose payload is the data itself.
-The tree is abstract in that it drops what carries no meaning by itself,
-such as parentheses and commas, which only perform grouping.
-It keeps only the nesting structure:
+Similarly to a token, each node has a kind, naming the represented construct, a
+payload and a source position. The payload stores its specifics, and the node's
+children are the sub-constructs it is composed of. For example, a binary
+operation node stores its operator and always has exactly two children as its
+operands. Leaves hold the parts that no longer decompose, typically identifiers
+and literals, whose payload is the data itself. The tree is abstract in that it
+drops what carries no meaning by itself, such as parentheses and commas, which
+only perform grouping. It keeps only the nesting structure:
 
 \begin{figure}[H]
 	\centering
@@ -78,69 +70,63 @@ It keeps only the nesting structure:
 	\label{fig:ast}
 \end{figure}
 
-Precedence and associativity are concretized by the tree shape.
-For example, if the grammar defines that multiplication binds tighter than addition,
-the parser encodes this by grouping it first, thereby nesting it deeper in the AST.
-Or if a repeated operator is defined to group in a fixed direction,
-the parser encodes that as nested structure,
-e.g.\ \mono{a - b - c} as \mono{(a - b) - c} (left-associative).
-A token that fits no rule at its position is a syntax error.
-Instead of stopping at the first invalid token,
-parsers typically skip ahead to a synchronization point,
-such as the end of the line, to collect further errors in the same run.
+Precedence and associativity are concretized by the tree shape. For example, if
+the grammar defines that multiplication binds tighter than addition, the parser
+encodes this by grouping it first, thereby nesting it deeper in the AST. Or if
+a repeated operator is defined to group in a fixed direction, the parser
+encodes that as nested structure, e.g.\ \mono{a - b - c} as \mono{(a - b) - c}
+(left-associative). A token that fits no rule at its position is a syntax
+error. Instead of stopping at the first invalid token, parsers typically skip
+ahead to a synchronization point, such as the end of the line, to collect
+further errors in the same run.
 
 \subsubsection{Semantic analysis}
 
-A syntax tree can be grammatically valid yet semantically undefined,
-it may name things that do not exist or combine values in ways that make no sense.
-Semantic analysis checks meaning against the source language's rules.
-Name resolution connects each identifier to the declaration it refers to,
-following scoping rules: names belong to scopes, scopes nest,
-and an inner scope may shadow an outer one.\footnote{
-	Shadowing means an inner declaration hides
-	an outer declaration of the same name.
-	Within the inner scope, the name then refers to the inner declaration.
+A syntax tree can be grammatically valid yet semantically undefined, it may
+name things that do not exist or combine values in ways that make no sense.
+Semantic analysis checks meaning against the source language's rules. Name
+resolution connects each identifier to the declaration it refers to, following
+scoping rules: names belong to scopes, scopes nest, and an inner scope may
+shadow an outer one.\footnote{
+	Shadowing means an inner declaration hides an outer declaration of the same
+	name. Within the inner scope, the name then refers to the inner declaration.
 }
-Type checking then verifies that every source construct is applied to
-values of suitable types, according to specific rules for each construct.
-For example a comparison always yields a boolean,
-and arithmetic cannot be performed between a string and a number.
+Type checking then verifies that every source construct is applied to values of
+suitable types, according to specific rules for each construct. For example a
+comparison always yields a boolean, and arithmetic cannot be performed between
+a string and a number.
 
-Languages differ in when this checking happens.
-A statically typed language checks types before execution
-and rejects mismatched programs outright,
-whereas a dynamically typed language attaches types to values at runtime
-and reports mismatches only when the faulty operation runs.
-Static type checking moves a whole class of errors from execution to compilation,
-at the cost of requiring enough type information up front.
-Whether checking happens statically is independent of how results are produced,
-a system can check types up front and still evaluate the tree directly.
+Languages differ in when this checking happens. A statically typed language
+checks types before execution and rejects mismatched programs outright, whereas
+a dynamically typed language attaches types to values at runtime and reports
+mismatches only when the faulty operation runs. Static type checking moves a
+whole class of errors from execution to compilation, at the cost of requiring
+enough type information up front. Whether checking happens statically is
+independent of how results are produced, a system can check types up front and
+still evaluate the tree directly.
 
 \subsubsection{Code generation and interpretation}
 
 Once the tree is checked, there are two main approaches to obtaining results.
-Code generation walks the tree and emits target code,
-typically one target construct per tree node.
-Each node type has a fixed translation pattern,
-and the generator applies it recursively from the leaves up.
-The mapping is direct when the source and target languages share a construct.
-Abstractions for which the target language has no equivalent
-may also expand into several target statements.
-Interpretation instead evaluates the tree directly.
-An executor walks the same nodes and carries out what each one means,
-computing values bottom-up without ever producing a standalone target program.
-If the tree was type checked beforehand,
-both approaches can assume well-typed input and focus purely on producing results,
-otherwise runtime type guards are additionally required.
+Code generation walks the tree and emits target code, typically one target
+construct per tree node. Each node type has a fixed translation pattern, and
+the generator applies it recursively from the leaves up. The mapping is direct
+when the source and target languages share a construct. Abstractions for which
+the target language has no equivalent may also expand into several target
+statements. Interpretation instead evaluates the tree directly. An executor
+walks the same nodes and carries out what each one means, computing values
+bottom-up without ever producing a standalone target program. If the tree was
+type checked beforehand, both approaches can assume well-typed input and focus
+purely on producing results, otherwise runtime type guards are additionally
+required.
 
 \subsubsection{Errors and diagnostics}
 
-Every compilation pass reports problems it encounters as diagnostics.
-A diagnostic typically consists of a message, the source location it refers to,
-and a machine-readable error code.
-To keep reporting after the first encountered issue, each pass recovers in its own way.
-The lexer skips the offending character, the parser jumps to a synchronization point,
-and the semantic analyzer may assign a placeholder type
-so that checking of independent portions can still be carried out.
-Diagnostics distinguish errors, which abort compilation,
-from warnings, which flag suspicious but translatable input.
+Every compilation pass reports problems it encounters as diagnostics. A
+diagnostic typically consists of a message, the source location it refers to,
+and a machine-readable error code. To keep reporting after the first
+encountered issue, each pass recovers in its own way. The lexer skips the
+offending character, the parser jumps to a synchronization point, and the
+semantic analyzer may assign a placeholder type so that checking of independent
+portions can still be carried out. Diagnostics distinguish errors, which abort
+compilation, from warnings, which flag suspicious but translatable input.
