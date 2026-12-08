@@ -1,0 +1,41 @@
+% !TeX root = ../../main.tex
+
+\subsection{Optional fields}
+\label{sec:optional-fields}
+
+By default, every field on a struct must contain a value. Explicitly optional
+fields have their type prefixed with \mono{?}:
+
+\begin{gschemablock}
+struct Package {
+    license: ?String,
+    popularity: ?Float,
+    icon: ?Bytes,
+}
+
+struct Release {
+    yanked: ?Instant,
+    build_time: ?Duration,
+}
+
+struct Advisory {
+    cvss: ?Dec,
+}
+\end{gschemablock}
+
+An optional field may or may not contain a value. The optional and non-optional
+variants of a type are distinct types, for example \mono{String} and
+\mono{?String} are not interchangeable. Absence is a type variant, unlike SQL's
+treatment of \mono{NULL} as a value with special behavior.
+
+In storage, an optional scalar maps to a nullable column. An SQL \mono{NULL} is
+decoded as absence, and absence is written as \mono{NULL}. Within Grove, only
+optional values are allowed to be absent. A required field is an assertion
+about every row, \mono{NULL} in a required column will therefore result in a
+data integrity error when the affected row is read.
+
+The same marker is used on fields which are relationship endpoints, where it
+states that a link or an owned child may be absent. The meaning of optionality
+on each relationship form is described together with relationships later in the
+chapter.
+% TODO: add reference to section

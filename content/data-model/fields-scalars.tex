@@ -1,0 +1,93 @@
+% !TeX root = ../../main.tex
+
+\subsection{Fields and scalar types}
+\label{sec:fields-scalars}
+
+A value field inside a struct declaration is written as a name and a type,
+optionally followed by an explicit column mapping: \mono{name: Type} or
+\mono{name: Type@column}. The field name is the identifier used in queries and
+also serves as the underlying column name unless explicitly given with
+\mono{@}. The mapping can therefore rename a column without modifying the
+stored database. A field name that collides with a reserved keyword is written
+in backticks, for example \mono{`prev`}. The number of columns occupied by a
+field depends on its type, scalars fit in a single column, while composite
+values occupy several columns.
+% TODO: add reference
+
+Grove supports eight different scalar types:
+
+\begin{table}[H]
+	\centering
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Type}   & \textbf{Definition}   & \textbf{Storage}               \\
+		\hline
+		\mono{Int}      & signed 64-bit integer & SQLite \mono{INTEGER}          \\
+		\mono{Float}    & IEEE-754 double       & SQLite \mono{REAL}             \\
+		\mono{Dec}      & exact decimal         & 13-byte \mono{BLOB}            \\
+		\mono{String}   & UTF-8 text            & SQLite \mono{TEXT}             \\
+		\mono{Bytes}    & opaque bytes          & SQLite \mono{BLOB}             \\
+		\mono{Bool}     & boolean               & SQLite \mono{INTEGER} (0 or 1) \\
+		\mono{Instant}  & point in time         & 12-byte \mono{BLOB}            \\
+		\mono{Duration} & time span             & 12-byte \mono{BLOB}            \\
+		\hline
+	\end{tabular}
+	\caption{Grove scalar types and their storage representation.}
+	\label{tab:scalar-types}
+\end{table}
+
+\mono{Int} is a signed 64-bit integer, while \mono{Float} is an IEEE-754 double
+and therefore not suited to exact decimal quantities. \mono{Dec} is an exact
+decimal with a 96-bit binary significand and a scale between 0 and 28, which
+gives roughly 28.79 decimal digits of precision.
+% TODO: add reference to byte layout description
+
+\mono{String} holds UTF-8 text. \mono{Bytes} represents opaque binary data.
+\mono{Bool} is stored as the integer 0 or 1. \mono{Instant} and \mono{Duration}
+each use a canonical 12-byte encoding whose byte order matches temporal order.
+% TODO: add reference to byte layout description
+
+All declared types in Grove are strict contracts. An underlying database may
+use SQLite's dynamic typing and store any value in any column, but a stored
+value which does not match the declared type results in a data integrity error
+when the affected row is read. The schema does not rely on column affinity to
+enforce types.
+
+\begin{gschemablock}
+struct Package {
+    name: String,
+    summary: String@description,
+    archived: Bool,
+    popularity: Float,
+    icon: Bytes,
+}
+
+struct Release {
+    version: String,
+    downloads: Int,
+    published: Instant,
+    build_duration: Duration,
+}
+
+struct Advisory {
+    id: String,
+    summary: String,
+    cvss: Dec,
+    published: Instant,
+}
+\end{gschemablock}
+
+\medskip
+The optional \mono{config} block sets policies for numeric evaluation:
+
+\begin{gschemablock}
+config {
+    int_arithmetic = "checked",
+    float_checks = true,
+    dec_arithmetic = "saturating",
+}
+\end{gschemablock}
+
+The keys select the overflow behavior for \mono{Int} and \mono{Dec}, as well as
+how to treat non-finite \mono{Float} results.
+% TODO: add reference to execution behavior

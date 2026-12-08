@@ -1,0 +1,64 @@
+% !TeX root = ../../main.tex
+
+\subsection{Enums}
+\label{sec:enums}
+
+An enum declares a nominal value type with a fixed set of variants. Each variant
+is stored as an underlying \mono{Int} or \mono{String} value:
+
+\begin{gschemablock}
+enum ReleaseChannel {
+    Stable  => "stable",
+    Beta    => "beta",
+    Nightly => "nightly",
+}
+
+enum Target {
+    LinuxX86_64   => "x86_64-unknown-linux-gnu",
+    LinuxAarch64  => "aarch64-unknown-linux-gnu",
+    MacArm64      => "aarch64-apple-darwin",
+    WindowsX86_64 => "x86_64-pc-windows-msvc",
+    Wasm32        => "wasm32-unknown-unknown",
+}
+
+enum VersionOp {
+    Exact     => "=",
+    AtLeast   => ">=",
+    SameMajor => "^",
+    SameMinor => "~",
+    Any       => "*",
+}
+
+enum AdvisorySeverity {
+    Low      => 1,
+    Moderate => 2,
+    High     => 3,
+    Critical => 4,
+}
+\end{gschemablock}
+
+All variants of one enum must use the same underlying type. Variant names and
+underlying values must be unique within the enum, and an enum must have at
+least one variant. Enum names share one namespace with struct names. An enum is
+a value type and can be used anywhere a scalar type can.
+
+A field of enum type occupies one column storing the underlying scalar. On
+read, Grove verifies adherence of the stored value to one of the declared enum
+variants. An unknown value triggers a data integrity error. Enum values are
+nominal, meaning \mono{ReleaseChannel::Stable} is of a distinct type from the
+string value \mono{"stable"}, and two different enum types are not
+interchangeable, even if they share the same underlying value and/or variant
+name. Enum values can be cast to their underlying \mono{Int} or \mono{String}
+values at runtime.
+
+Declared enums are used in schema components like any other value type:
+
+\begin{gschemablock}
+struct Release {
+    channel: ReleaseChannel,
+}
+
+struct Advisory {
+    severity: AdvisorySeverity,
+}
+\end{gschemablock}

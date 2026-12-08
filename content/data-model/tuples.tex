@@ -1,0 +1,25 @@
+% !TeX root = ../../main.tex
+
+\subsection{Tuples}
+\label{sec:tuples}
+
+A tuple is a fixed-length, heterogenous sequence of value types. Each element
+occupies one column, and a tuple field, as a composite type, must provide one
+storage column per element:
+
+\begin{gschemablock}
+struct Dependency {
+    constraint: (VersionOp, String)@(constraint_op, version_req),
+}
+\end{gschemablock}
+
+This field stores a \mono{VersionOp} in \mono{constraint\_op} and a
+\mono{String} in \mono{version\_req}. The number of columns provided as
+underlying storage must equal the number of tuple elements, and the field is
+read and written across all of them as one value. Tuple elements may be
+scalars, enums, or optional values. A struct reference as a relationship
+endpoint cannot appear inside a tuple, since tuples are values and not part of
+the relationship graph. Tuples may be optional as a whole, in which case all of
+their columns encode absence together. Tuple fields may also contain other
+tuples, nested to an arbitrary depth, following the same rule of one storage
+column per leaf element.

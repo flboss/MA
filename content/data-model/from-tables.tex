@@ -6,15 +6,16 @@
 Grove works on top of relational storage by mapping an existing relational
 database onto a typed graph, with queries being written against that graph
 rather than against relational tables directly. The mapping is expressed in a
-dedicated schema language, which is the only place where the physical database
-is described. Tables, columns, foreign keys, and join tables are named there,
-while the query language navigates the resulting roots, structs, and their
-fields through their declared relationships. The schema is compiled and
-verified against the database when a process starts, and subsequently kept in
-memory. Grove has no data-shaping facilities equivalent to SQL's DDL, such
-modifications are to be applied directly on the underlying database and
-reflected in an updated schema. The schema mapping is descriptive, stating how
-existing storage is to be interpreted.
+dedicated schema language and conventionally stored in a file named after the
+database and ending in \mono{.gschema}, which is the only place where the
+physical database is described. Tables, columns, foreign keys, and join tables
+are named there, while the query language navigates the resulting roots,
+structs, and their fields through their declared relationships. The schema is
+compiled and verified against the database when a process starts, and
+subsequently kept in memory. Grove has no data-shaping facilities equivalent to
+SQL's DDL, such modifications are to be applied directly on the underlying
+database and reflected in an updated schema. The schema mapping is descriptive,
+stating how existing storage is to be interpreted.
 
 The graph expressed by a Grove schema consists of structs as its nodes, and its
 edges are relationships between them. A struct describes the shape of one row
@@ -63,10 +64,11 @@ struct Package {
 \end{gschemablock}
 
 The root is named \mono{packages}, which is also its underlying table, because
-no differing identifier is given. Each declared field in the example reads one
-column. The \mono{id} column has no corresponding field, making it invisible to
-queries. The \mono{description} column is exposed as \mono{summary} through an
-\mono{@}-mapping. The remaining fields map to columns by the same name.
+no differing identifier is given. Each declared field in the example
+corresponds to one column. The \mono{id} column has no corresponding field,
+making it invisible to queries. The \mono{description} column is exposed as
+\mono{summary} through an \mono{@}-mapping. The remaining fields map to columns
+by the same name.
 
 The purpose of the mapping through schema syntax is to separate the shape of
 the data from its physical representation. The relational model is flat, with
