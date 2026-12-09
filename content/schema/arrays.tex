@@ -1,0 +1,75 @@
+% !TeX root = ../../main.tex
+
+\subsection{Arrays and \texttt{via} storage}
+\label{sec:arrays}
+
+Arrays store a dynamically sized list of homogenously typed values in a
+separate table. They are lists of scalars not relationships, therefore an array
+element cannot be a struct. A collection of structs is expressed as an owning
+relationship instead, as described in \cref{sec:relationships}.
+
+\subsubsection{Storage declaration}
+
+An array field is declared using a list type, along with a \mono{via} clause,
+which introduces the storage table wherein the array data is held. The
+following example declares an array of keywords on \mono{Package} and an array
+of targets on \mono{Release}:
+
+\begin{gschemablock}
+root packages: Package;
+
+struct Package {
+    keywords: List<String>@id via pkg_keywords[package_id, keyword],
+}
+
+struct Release {
+    targets: List<Target>@id via release_targets[release_id, target],
+}
+\end{gschemablock}
+
+The \mono{@} mapping refers to the column in the parent table where a unique
+per-row key used for linking to the array rows is stored. Here, \mono{@id}
+refers to \mono{packages.id}, an ordinary column that is hidden due to not
+otherwise being used in the struct. The \mono{via} clause introduces the array
+storage table and its relevant columns: The table's name is given after
+\mono{via}, \mono{pkg\_keywords} and \mono{release\_targets}, respectively.
+Each array element across all parents occupies one row in the storage table.
+Its key column, named first in the brackets, matches the parent's link key
+column, so \mono{pkg\_keywords.package\_id} corresponds to \mono{packages.id}
+and determines which parent a particular array element belongs to. Meanwhile
+the array element's value is stored in the storage table's second mentioned
+column. An empty array can be stored as \mono{NULL} in the parent's link column
+if it has not yet been assigned an array element key.
+
+\subsubsection{Element types and nesting}
+
+Array elements may be scalars, enums, optional values, tuples, or further
+lists. The value column side of the \mono{via} clause provides one column per
+storage slot, of which composite tuple types require one per element, using a
+parenthesized value mapping:
+
+\begin{gschemablock}
+struct Sample {
+    numbers: List<Int>@id        via numbers_store[owner_id, value],
+    points:  List<(Int, Int)>@id via point_store[owner_id, (x, y)],
+    maybe:   List<?String>@id    via maybe_store[owner_id, value],
+    matrix:  List<
+                 List<Float> via inner_store[ref, value]
+             >@outer_ref
+             via outer_store[ref, inner_ref],
+}
+\end{gschemablock}
+
+The number of value columns provided in the \mono{via} clause must match the
+storage arity of the element type, whereas the parent link column is an
+ordinary column storing a single link key in the parent table.
+
+When nested, the inner array carries its own \mono{via} clause, and the outer
+array element's value column holds the link key for the inner list. In the
+above example, the \mono{outer\_store.ref} column links to the parent row
+through \mono{outer\_ref}, while the \mono{outer\_store.inner\_ref} column is
+the link key for the inner arrays, corresponding to \mono{inner\_store.ref}.
+Traversal yields a nested list, with each outer entry contributing its own
+inner list. Inner \mono{via} clauses do not require or support \mono{@},
+because the link column is supplied by a value slot in the enclosing outer
+\mono{via} clause.
