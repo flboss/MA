@@ -223,12 +223,13 @@ rel Student.locker <-> Locker.student
     (students.locker_id -> lockers.id);
 \end{gschemablock}
 
-Neither side owns the other, and either side may be absent: a student may have no
-locker, and a locker may be unassigned. Even being non-owning, the relationship,
-being one-to-one, requires exclusivity, so assigning a new link from either side
-clears an existing conflicting link, in addition to asserting up to one matching
-row like its owning counterpart. Without ownership semantics, deleting a
-referenced row clears the link instead of deleting the referencing row.
+Neither side owns the other, and either side may be absent: a student may have
+no locker, and a locker may be unassigned. Even being non-owning, the
+relationship, being one-to-one, requires exclusivity, so assigning a new link
+from either side clears an existing conflicting link, in addition to asserting
+up to one matching row like its owning counterpart. Without ownership
+semantics, deleting a referenced row clears the link instead of deleting the
+referencing row.
 
 \paragraph{Many-to-one (\mono{<<->})}
 The right endpoint relates to a collection of left records, with the left
@@ -273,32 +274,34 @@ rel Advisory.affected_releases <<->> Release.advisories
         [advisory_id -> advisories.id, release_id -> releases.id];
 \end{gschemablock}
 
-Many-to-many relationships function using the standard relational approach of a
-separate join table in the underlying database. Like foreign keys in general,
-this is an implementation detail entirely confined to the schema's \mono{rel}
-statement as far as the user is concerned, and hidden behind an abstract
-many-to-many relationship in the query language. Here, it is declared that the
-underlying join table \mono{advisory\_releases} consists of two foreign key
-columns, each referring to a key column on one of the relationship's sides.
-This uses two instances of the same \mono{->} syntax as used for direct
-relationships to indicate the underlying foreign keys, in this case the join
-table's \mono{advisory\_id} foreign key refers to \mono{id} on the underlying
-left table \mono{advisories}, and \mono{release\_id} refers to \mono{id} on
-\mono{releases}. Each join table row indicates that the referenced
-\mono{Advisory} record belongs to the referenced \mono{Release} record and vice
-versa. All releases affected by an advisory are exposed as a collection in the
-\mono{affected\_releases} endpoint field on each \mono{Advisory} record,
-meanwhile from the other side all advisories affecting a release are exposed in
-the \mono{advisories} endpoint field on \mono{Release}. Neither side owns the
-other, therefore removing entries on either side deletes any matching join
-table rows to avoid leaving behind dangling references, while leaving the other
-endpoint intact.
+Many-to-many relationships use a separate join table in the underlying
+database. Like foreign keys in general, this is an implementation detail
+entirely confined to the schema's \mono{rel} statement as far as the user is
+concerned, and hidden behind an abstract many-to-many relationship in the query
+language. The join table consists of two foreign key columns that each refer to
+a key column on one of the relationship's sides, which is declared using two
+instances of the same \mono{->} syntax as is used for direct relationships.
+Here, the join table's \mono{advisory\_id} foreign key refers to \mono{id} on
+the underlying left table \mono{advisories}, and \mono{release\_id} refers to
+\mono{id} on \mono{releases}. Each join table row connects the referenced
+\mono{Advisory} and \mono{Release} records. All releases affected by an
+advisory are exposed as a collection on each \mono{Advisory} record, while from
+the other side all advisories affecting a release are exposed on
+\mono{Release}. Neither side owns the other, so removing entries on either side
+deletes matching join table rows to avoid leaving behind dangling references,
+while leaving the other endpoint intact.
 
 \subsubsection{Self-references}
 \label{sec:self-references}
 
-A self-referential relationship is a non-owning relationship where both sides
-are the same struct:
+A self-referential relationship is a special case of relationship which
+connects a struct to itself. All three non-owning kinds can be
+self-referential: one-to-one (\mono{<->}), many-to-one (\mono{<<->}), and
+many-to-many (\mono{<<->>}). Owning relationships cannot be self-referential,
+because a struct is not allowed to own itself, as this would violate the
+ownership graph's tree shape by introducing cyclic structure.
+
+The following example shows a non-owning many-to-one self-reference:
 
 \begin{gschemablock}
 struct Package {
@@ -310,13 +313,33 @@ rel Package.forked_from <<-> Package.forks
     (packages.forked_from_id -> packages.id);
 \end{gschemablock}
 
-This special case of a relationship can exist with any non-owning relationship
-kind, with the only difference that both sides are the same struct. The example
-shows a non-owning many-to-one relationship, with both endpoint fields declared
-on \mono{Package}. Owning relationships cannot be self-referential, because a
-struct cannot own itself, as this would violate the ownership graph's tree
-shape by introducing cyclic structure. Here, \mono{forked\_from} is the left
-(many, foreign key-holding) endpoint and \mono{forks} is the right (one,
-referenced) endpoint, meaning a package may be forked many times, but it cannot
-itself be a fork of more than one upstream package. The underlying foreign key
-points at a key column in the same table, as shown in the declaration.
+Both endpoint fields are declared on \mono{Package}. Here, \mono{forked\_from}
+is the left (many, foreign key-holding) endpoint and \mono{forks} is the right
+(one, referenced) endpoint, meaning a package may be forked many times, but it
+cannot itself be a fork of more than one upstream package. The underlying
+foreign key points at a key column in the same table, as shown in the
+declaration.
+
+Analogously, a one-to-one self-reference uses the \mono{<->} arrow with two
+optional single non-owning fields.
+
+A many-to-many self-reference links two non-owning list endpoints on the same
+struct through a join table:
+
+\begin{gschemablock}
+struct Advisory {
+    related: &List<Advisory>,
+    related_by: &List<Advisory>,
+}
+
+rel Advisory.related <<->> Advisory.related_by
+    via related_advisories
+        [advisory_id -> advisories.id, related_id -> advisories.id];
+\end{gschemablock}
+
+Both endpoints are declared on \mono{Advisory}. The join table
+\mono{related\_advisories} stores a pair of advisory keys for each row, where
+\mono{advisory\_id} maps the left endpoint \mono{related} to
+\mono{advisories.id}, and \mono{related\_id} maps the right endpoint
+\mono{related\_by} to the same key column, since both sides refer to the same
+table.
