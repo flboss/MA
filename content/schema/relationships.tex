@@ -76,7 +76,7 @@ the relationship declaration.
 	\label{tab:relation-endpoints}
 \end{table}
 
-The left side's endpoint of owning relationships cannot be optional, because an
+The left endpoint of an owning relationship cannot be optional, because an
 owned child always has a parent. A non-owning single reference is always
 optional, because there is no ownership contract that guarantees its presence.
 The parent endpoint of owning one-to-one relationships may be optional or
@@ -211,24 +211,24 @@ mediates the relationship.
 Both endpoint fields are optional single non-owning references:
 
 \begin{gschemablock}
-struct Person {
-    passport: &?Passport,
+struct Student {
+    locker: &?Locker,
 }
 
-struct Passport {
-    holder: &?Person,
+struct Locker {
+    student: &?Student,
 }
 
-rel Person.passport <-> Passport.holder
-    (persons.passport_id -> passports.id);
+rel Student.locker <-> Locker.student
+    (students.locker_id -> lockers.id);
 \end{gschemablock}
 
-Neither side owns the other, and either side may be absent. Even being
-non-owning, the relationship, being one-to-one, requires exclusivity, so
-assigning a new link from either side clears an existing conflicting link, in
-addition to asserting up to one matching row like its owning counterpart.
-Without ownership semantics, deleting a referenced row clears the link instead
-of deleting the referencing row.
+Neither side owns the other, and either side may be absent: a student may have no
+locker, and a locker may be unassigned. Even being non-owning, the relationship,
+being one-to-one, requires exclusivity, so assigning a new link from either side
+clears an existing conflicting link, in addition to asserting up to one matching
+row like its owning counterpart. Without ownership semantics, deleting a
+referenced row clears the link instead of deleting the referencing row.
 
 \paragraph{Many-to-one (\mono{<<->})}
 The right endpoint relates to a collection of left records, with the left
