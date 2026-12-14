@@ -11,8 +11,8 @@ full schema is listed below.
 
 \begin{figure}[H]
 	\centering
-	\scalebox{0.98}{\input{figures/schema_graph.tikz}}
-	\caption{Relationship graph of the package registry schema. Solid arrows are owning relationships, and dashed arrows are non-owning links.}
+	\resizebox{\linewidth}{!}{\input{figures/schema_graph.tikz}}
+	\caption{Relationship graph of the package registry schema. Solid arrows are owning relationships, dashed arrows are non-owning links.}
 	\label{fig:schema-graph}
 \end{figure}
 
@@ -115,6 +115,8 @@ struct Advisory {
     published: Instant,
     summary: String,
     affected_releases: &List<Release>,
+    related: &List<Advisory>,
+    related_by: &List<Advisory>,
 }
 
 rel Release.package     <<=> Package.releases
@@ -139,6 +141,10 @@ rel Advisory.affected_releases <<->> Release.advisories
     via advisory_releases
         [advisory_id -> advisories.id, release_id -> releases.id];
 
+rel Advisory.related    <<->> Advisory.related_by
+    via related_advisories
+        [advisory_id -> advisories.id, related_id -> advisories.id];
+
 config {
     int_arithmetic = "checked",
     float_checks = true,
@@ -151,7 +157,8 @@ The schema comprises two roots, \mono{packages} and \mono{advisories}. A
 dependencies, artifacts, and an optional signature. The owning tree is
 therefore three levels deep, with the remaining relationships being non-owning.
 Packages may fork other packages through a self reference, dependencies point
-back at the packages they target, and advisories link to affected releases
-through a many-to-many relationship. Array fields store package keywords and
-release targets in separate storage tables, as does the join table of the
-many-to-many relation.
+back at the packages they target, advisories link to affected releases through
+a many-to-many relationship, as well as to related advisories through a
+self-referential many-to-many relationship. Array fields store package keywords
+and release targets in separate storage tables, as do the join tables of the
+two many-to-many relationships.
