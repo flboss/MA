@@ -12,7 +12,6 @@ stored database. A field name that collides with a reserved keyword is written
 in backticks, for example \mono{`prev`}. The number of columns occupied by a
 field depends on its type, scalars fit in a single column, while composite
 values occupy several columns.
-% TODO: add reference
 
 Grove supports eight different scalar types:
 
@@ -66,7 +65,7 @@ struct Release {
     version: String,
     downloads: Int,
     published: Instant,
-    build_duration: Duration,
+    build_time: Duration,
 }
 
 struct Advisory {

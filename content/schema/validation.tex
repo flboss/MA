@@ -1,0 +1,35 @@
+% !TeX root = ../../main.tex
+
+\subsection{Schema validation}
+\label{sec:schema-validation}
+
+Schema compilation follows the general multi-pass compiler pipeline introduced
+in \cref{sec:compiler}, wherein the source is lexed and parsed, and the
+resulting declarations are then checked semantically. Because semantic analysis
+is a separate compiler pass, names are resolved only after the whole file has
+been parsed, thus declarations may appear in any order. The compilation passes
+collect individually independent diagnostics over the course of compilation,
+instead of stopping at the first encountered issue, allowing a single
+compilation run to report several errors from different parts of the schema. A
+schema with any error is rejected as a whole.
+
+Schema compilation and validation is concerned with the structure declared by
+the schema, not with any particular database. It validates schema correctness
+by checking that names resolve to the right kind of declaration, that struct
+references are used only where references are allowed, that tuple and array
+storage arities match their value types, and that arrays and join tables are
+declared with the right constructs. It also checks for conflicts with the
+tables and columns claimed by roots, relation mappings, arrays, and join
+tables, and that each struct is mapped to one underlying table.
+
+Relationship declarations are cross-checked against the declared endpoint
+fields. Both endpoints must exist, each reference field must belong to exactly
+one relation, the arrow must match the cardinality indicated by the field
+shapes and optionality rules, and the physical mapping must use the correct
+columns and table on each side. Ownership graph edges are derived from owning
+relation kinds, requiring the resulting tree graphs to be rooted at the
+declared roots. Every struct has at most one owner, owned structs cannot be
+roots, unowned structs must be roots, self-relations cannot be owning, and
+cyclic ownership is disallowed. These rules ensure that every struct is part of
+an ownership tree and reachable from exactly one root through owning
+relationships.

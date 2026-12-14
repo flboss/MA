@@ -1,0 +1,157 @@
+% !TeX root = ../../main.tex
+
+\subsection{Package registry example schema}
+\label{sec:example-schema}
+
+The package registry example schema is used in fragments throughout
+\cref{sec:schema} to introduce different constructs, and unchanged in the
+remaining sections as a unified schema for examples. A visualization of the
+relationships and ownership graph is shown in \cref{fig:schema-graph}, and the
+full schema is listed below.
+
+\begin{figure}[H]
+	\centering
+	\scalebox{0.98}{\input{figures/schema_graph.tikz}}
+	\caption{Relationship graph of the package registry schema. Solid arrows are owning relationships, and dashed arrows are non-owning links.}
+	\label{fig:schema-graph}
+\end{figure}
+
+\begin{gschemablocklong}
+root packages: Package;
+root advisories: Advisory;
+
+enum ReleaseChannel {
+    Stable => "stable",
+    Beta => "beta",
+    Nightly => "nightly",
+}
+
+enum DependencyKind {
+    Normal => "normal",
+    Development => "dev",
+    Build => "build",
+}
+
+enum Target {
+    LinuxX86_64 => "x86_64-unknown-linux-gnu",
+    LinuxAarch64 => "aarch64-unknown-linux-gnu",
+    MacArm64 => "aarch64-apple-darwin",
+    WindowsX86_64 => "x86_64-pc-windows-msvc",
+    Wasm32 => "wasm32-unknown-unknown",
+}
+
+enum VersionOp {
+    Exact => "=",
+    AtLeast => ">=",
+    SameMajor => "^",
+    SameMinor => "~",
+    Any => "*",
+}
+
+enum AdvisorySeverity {
+    Low => 1,
+    Moderate => 2,
+    High => 3,
+    Critical => 4,
+}
+
+struct Package {
+    name: String,
+    summary: String@description,
+    license: ?String,
+    archived: Bool,
+    popularity: ?Float,
+    icon: ?Bytes,
+    keywords: List<String>@id via pkg_keywords[package_id, keyword],
+    forked_from: &?Package,
+    forks: &List<Package>,
+    releases: List<Release>,
+    dependents: &List<Dependency>,
+}
+
+struct Release {
+    version: String,
+    channel: ReleaseChannel,
+    published: Instant,
+    yanked: ?Instant,
+    downloads: Int,
+    build_time: ?Duration,
+    targets: List<Target>@id via release_targets[release_id, target],
+    package: &Package,
+    dependencies: List<Dependency>,
+    artifacts: List<Artifact>,
+    signature: ?Signature,
+    advisories: &List<Advisory>,
+}
+
+struct Dependency {
+    release: &Release,
+    target: &?Package,
+    kind: DependencyKind,
+    constraint: (VersionOp, String)@(constraint_op, version_req),
+    optional: Bool,
+}
+
+struct Artifact {
+    release: &Release,
+    filename: String,
+    target: Target,
+    size_bytes: Int,
+    digest: Bytes,
+    built_at: Instant,
+}
+
+struct Signature {
+    release: &Release,
+    key_id: String,
+    signature: Bytes,
+    signed_at: Instant,
+}
+
+struct Advisory {
+    id: String,
+    severity: AdvisorySeverity,
+    cvss: ?Dec,
+    published: Instant,
+    summary: String,
+    affected_releases: &List<Release>,
+}
+
+rel Release.package     <<=> Package.releases
+    (releases.package_id -> packages.id);
+
+rel Dependency.release  <<=> Release.dependencies
+    (dependencies.release_id -> releases.id);
+
+rel Artifact.release    <<=> Release.artifacts
+    (artifacts.release_id -> releases.id);
+
+rel Signature.release    <=> Release.signature
+    (signatures.release_id -> releases.id);
+
+rel Package.forked_from <<-> Package.forks
+    (packages.forked_from_id -> packages.id);
+
+rel Dependency.target   <<-> Package.dependents
+    (dependencies.target_id -> packages.id);
+
+rel Advisory.affected_releases <<->> Release.advisories
+    via advisory_releases
+        [advisory_id -> advisories.id, release_id -> releases.id];
+
+config {
+    int_arithmetic = "checked",
+    float_checks = true,
+    dec_arithmetic = "saturating",
+}
+\end{gschemablocklong}
+
+The schema comprises two roots, \mono{packages} and \mono{advisories}. A
+\mono{Package} owns its releases, and each \mono{Release} owns its list of
+dependencies, artifacts, and an optional signature. The owning tree is
+therefore three levels deep, with the remaining relationships being non-owning.
+Packages may fork other packages through a self reference, dependencies point
+back at the packages they target, and advisories link to affected releases
+through a many-to-many relationship. Array fields store package keywords and
+release targets in separate storage tables, as does the join table of the
+many-to-many relation.

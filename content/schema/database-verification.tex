@@ -1,0 +1,40 @@
+% !TeX root = ../../main.tex
+
+\subsection{Database schema conformity verification}
+\label{sec:database-verification}
+
+Compiling a schema does not modify or fully verify the database it describes,
+only when a backend opens an existing database, does it check that the mapped
+structure is present. This consists of verifying that every modeled table
+exists as an ordinary table (not as a view or virtual table), and every modeled
+column exists. Additionally, any table declared \mono{WITHOUT ROWID} is
+rejected, because Grove's query execution requires reliable row identifiers to
+track row origin for the purpose of mutation operations. Identifiers are
+matched case insensitively, extra tables and columns beyond what is named in
+the schema are allowed, and column order is insignificant. On SQLite, a column
+named \mono{\_rowid\_} is also rejected because it would shadow the rowid
+alias.
+% TODO: add reference to mutations section
+
+Database verification for schema conformity is mostly confined to structure.
+Things like column affinity, constraings including \mono{NOT NULL} and
+uniqueness, defaults, primary keys, foreign keys, indexes, and the row contents
+itself are not checked when the database opens. Grove reads and writes rows
+through its own typed schema model, raising data integrity errors if it
+encounters any data violating the declared schema contracts. For example, it is
+advisable that the underlying database have \mono{NOT NULL} column constraints
+to enforce non-optional fields, but Grove does not require this as a condition
+for schema conformity, because its own correctness is independently ensured. A
+missing table or column, however, triggers a storage error when the database is
+opened and verified against the compiled schema. A value that does not match
+the expected schema type, an unknown enum value, malformed \mono{Dec},
+\mono{Instant}, or \mono{Duration} data, invalid UTF-8, a dangling required
+reference (foreign key), or a wrong cardinality results in a data integrity
+error when the affected row is read or written as part of a query. Importantly,
+no partial results are produced when a query aborts, the failed statement or
+turn is rolled back.
+
+Because the schema is designed to be descriptive about the relevant parts of
+the underlying database, instead of documenting it in its entirety, it is not a
+migration mechanism. Changes to the physical database are instead made directly
+using native mechanisms and the schema is updated to match.
