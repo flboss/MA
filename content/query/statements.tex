@@ -1,0 +1,59 @@
+% !TeX root = ../../main.tex
+
+\subsection{Statements}
+\label{sec:query-statements}
+
+A query file is a sequence of statements executed in source order. There are
+three kinds of statements: \mono{let} bindings, mutations, and expressions.
+Mutations are described later, for now a program can be understood as bindings
+followed by a final expression, which is the query's output value.
+% TODO: add reference to mutations
+
+\subsubsection{Output value}
+
+All statements except the final expression require a trailing semicolon. The
+final expression may omit its semicolon, and it remains the output value even
+when the semicolon is present. If the final statement is a \mono{let} or a
+mutation, the query produces no output. An empty or comment-only file is valid
+and also produces no output. Empty statements such as \mono{;;} are invalid.
+
+\begin{gqueryblock}
+let active = packages [!archived];
+active { name }
+\end{gqueryblock}
+
+The binding assigns a name to the filtered collection, which the final
+projection references and transforms into the output value. The \mono{let}
+statement itself produces no value.
+
+\subsubsection{\mono{let} bindings}
+
+A binding has the form \mono{let name = expression;}, where the name is an ordinary
+identifier.\footnote{
+  Reserved keywords can be used as identifiers by wrapping them in backticks.\\
+  For example: \mono{let `let` = 1;}.
+}
+Bindings are immutable, and a later binding may reuse the same name, shadowing
+the earlier one.
+
+Conceptually, the expression yielding the binding's value is evaluated once
+when it is defined. The bound value is a snapshot, remaining unaffected by
+later mutations. Bindings are in scope in all later statements, including
+nested scopes of any depth. Referencing a name before its binding is an error.
+
+Bindings do not persist between separate individual query executions. A REPL
+session retains them across turns, but they are never persisted to the
+database.
+
+A \mono{let} binding is comparable to an SQL view or CTE, however they are
+distinct concepts: a CTE names a subquery inside a single statement; a view
+declares a persistent perspective onto seperately existing, changing data; a
+Grove binding holds a computed value for the rest of the program.
+
+\subsubsection{Discarded expressions}
+
+A standalone read-only expression that is not in the final position of a query
+file is unused and therefore discarded with a warning. As a result, unused
+expressions cannot abort and cannot cause side effects. Mutations are
+statements whose sole purpose is their side effects, so they are are never
+considered unused.
