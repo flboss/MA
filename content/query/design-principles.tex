@@ -1,0 +1,87 @@
+% !TeX root = ../../main.tex
+
+\subsection{Design principles}
+\label{sec:query-principles}
+
+A Grove query is written against the typed graph described by the schema. A
+typical query starts at one or more roots and navigates fields and
+relationships declared in the schema, with no access to raw tables, columns,
+foreign keys, or join conditions. Queries are type checked internally, as well
+as against the schema before execution, so the executor can assume compatible
+types for all operations.
+
+The language design follows a small set of principles:
+
+\begin{itemize}
+	\item \textbf{Static typing }
+	    Field type information is carried in the compiled and verified schema,
+	    with all computed expressions and method results having inferred types.
+	    Any type inconsistencies or invalid operations trigger compilation
+	    errors ahead-of-time.
+	\item \textbf{Explicit absence }
+	    By default, every field is required, with any field that may not be
+	    present carrying an explicit optionality marker on the type level.
+	    Explicitly handling these optional values according to the intended
+	    semantics is responsibility of the query through specialized syntax,
+	    avoiding implicit behavior.
+	\item \textbf{No surprises }
+	    Implicit features such as type coercion without an explicit cast
+	    operation or implicit collection flattening do not exist, and
+	    functionality that is prone to ambiguity, like method or operator
+	    overloading is avoided.
+	\item \textbf{Composition of expressions }
+	    Apart from top-level statements, any construct is an expression and may
+	    appear wherever its type is permitted. Queries can be freely composed
+	    of valid expressions, following no predetermined shape or template.
+	\item \textbf{Storage abstraction }
+	    The surface exposed through the query language is free from underlying
+	    database backend implications. The visible graph consists of roots as
+	    entry points, with fields and relationships to be navigated over.
+	    Foreign keys, join tables, and physical column names stay in the
+	    schema.
+    \item \textbf{Versatile data shape representation }
+        Data is not limited to a tabular structure, any shape from from an
+        individual scalar or a linear list to deep and complex nesting
+        consisting of lists, records and tuples can be represented. The
+        different available data types, including the native temporal types
+        \mono{Instant} and \mono{Duration} for points in time and timespans,
+        respectively, and the numeric decimal type \mono{Dec} can be used to
+        represent data in a more natural shape than falling back to String
+        timestamps, for example.
+\end{itemize}
+
+The following example query collects packages which are not archived, taking
+each package's name and partial data from its releases:
+
+\begin{gqueryblock}
+packages [!archived] {
+    name,
+    releases = releases {
+        version,
+        downloads,
+    },
+}
+\end{gqueryblock}
+
+The above query yields a result value of type \mono{List<\{name: String,
+releases: List<\{version: String, downloads: Int\}>\}>}. A similar query
+written in SQL involves an explicit join and a cannot represent nested
+structure in its flat result:
+
+\begin{sqlblock}
+SELECT p.name, r.version, r.downloads
+FROM packages AS p
+LEFT JOIN releases AS r ON r.package_id = p.id
+WHERE p.archived = 0;
+\end{sqlblock}
+
+The SQL query joins the two tables and returns one row per package-release
+pair, with a \mono{NULL} placeholder for packages that have no releases and
+duplicated data for packages with several releases. Due to the lack of
+structural representation in flat tables, a client that needs to work with the
+nested result must regroup the rows itself, whereas the Grove query keeps the
+data's hierarchy in its result.
+
+The remainder of this chapter introduces the language and its constructs,
+comparing them with SQL equivalents where applicable. Refer to
+\cref{sec:example-schema} for the package registry schema used in examples.
