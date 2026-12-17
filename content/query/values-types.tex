@@ -1,0 +1,338 @@
+% !TeX root = ../../main.tex
+
+\subsection{Values and types}
+\label{sec:query-values-types}
+
+\subsubsection{Types}
+
+Every expression has a type, composed of any combination of the available
+scalar and composite types. The scalar types are the ones introduced in
+\cref{sec:fields-scalars}: \mono{Int}, \mono{Float}, \mono{Dec}, \mono{String},
+\mono{Bytes}, \mono{Bool}, \mono{Instant}, and \mono{Duration}. Schema-declared
+enums (covered in \cref{sec:enums}) are nominal value types. The remaining
+nestable composite types every query type can be built from are the following:
+
+\begin{itemize}
+	\item \mono{?T} is an optional type, whose value of the inner type \mono{T} may be present or absent.
+	\item \mono{List<T>} is an ordered, homogenous collection of variable size containing values of type \mono{T}.
+	\item \mono{(T, U, ...)} is a tuple holding a fixed number of elements with heterogenous types.
+	\item \mono{\{field\_a: T, field\_b: U, ...\}} is a record with a fixed set of named fields.
+\end{itemize}
+
+All of the composite types may nest indefinitely, which includes optionals. For
+example, \mono{??Int} is distinct from \mono{?Int}, and the outer optional may
+be present while containing an absent inner optional. Schema structs are record
+types, while projections and literals produce anonymous record types with no
+storage identity.
+
+Lists preserve order and duplicates. \mono{List<T>} and \mono{?List<T>} are
+distinct, and an absent list is not the same as an empty list. Tuples have a
+fixed length and may mix element types.
+
+An enum's nominal value variants are constructed as
+\mono{ReleaseChannel::Stable}, and enum values are only interchangable from
+within the same enum. Enums values support equality and membership but no
+ordering, so they cannot be compared with \mono{<}/\mono{>} or sorted. Casting
+to the underlying \mono{Int} or \mono{String} provides an explicit order when
+one is needed.
+% TODO: casts section reference
+
+Row references are another query type, but they are tied closely to mutation
+operations on non-owning relationships, therefore they are introduced along
+with mutations.
+% TODO: reference to mutations
+
+\subsubsection{Literals}
+
+Literals are syntax for producing specific values of the scalar and composite
+types in a query.
+
+\paragraph{Integers} \mono{Int}
+\begin{gqueryblock}
+123
+-7
+1_987_234_650
+\end{gqueryblock}
+
+Underscores can be used as a visual digit separator and is ignored by the
+lexer.
+
+\paragraph{Floating-point literal} \mono{Dec} and \mono{Float}
+\begin{gqueryblock}
+3.14
+42.0
+1e10
+765.43e-12
+3.14f
+1e10f
+\end{gqueryblock}
+
+A numeric literal containing a decimal point or an exponent is of type
+\mono{Dec} by default, while appending a lowercase \mono{f} suffix produces a
+\mono{Float} instead. Thus \mono{1e10} is a decimal and \mono{1e10f} a float
+value. Decimal literals are able to retain up to 28 significant decimal digits
+with full precision.
+
+\paragraph{Strings} \mono{String}
+\begin{gqueryblock}
+"hello"
+"line\nbreak"
+"multi-\
+line with \
+      indentation"
+"\u{1F600}"
+\end{gqueryblock}
+
+Strings are enclosed in double quotes and do not run beyond line breaks, unless
+they are escaped. A backslash as in the multi-line example will cause the
+newline and all following whitespace to be ignored. Other supported character
+escape sequences are \mono{\textbackslash{}n}, \mono{\textbackslash{}t},
+\mono{\textbackslash{}r}, \mono{\textbackslash{}\textbackslash{}},
+\mono{\textbackslash{}"}, \mono{\textbackslash{}0}, \mono{\textbackslash{}xNN}
+(where \mono{N} is a hexadecimal digit) for ASCII bytes below \mono{0x80}, and
+\mono{\textbackslash{}u\{NNNNNN\}} with a valid Unicode scalar value
+represented by 2--6 hexadecimal digits. Unknown escapes and raw newlines are
+errors.
+% TODO: unicode escape syntax footnote
+
+\paragraph{Raw bytes} \mono{Bytes}
+\begin{gqueryblock}
+hex"A0EF01"
+hex"de ad be ef"
+hex"00ff_1234"
+b64"aGVsbG8sIHdvcmxkIQ=="
+\end{gqueryblock}
+
+Bytes literals are written in either hexadecimal or base64 notation, where the
+\mono{hex} or \mono{b64} prefix determines the type. In hexadecimal payloads,
+the digits are case-insensitive, their count must be even and spaces, tabs, and
+underscores are ignored as visual spacers. Base64 payloads use the standard
+alphabet with strict padding, and unused trailing bits must be zero.
+% TODO: base64 footnote (alphabet, padding/trailing)
+
+\paragraph{Booleans} \mono{Bool}
+\begin{gqueryblock}
+true
+false
+\end{gqueryblock}
+
+Booleans are \mono{true} and \mono{false}.
+
+\paragraph{Point in time} \mono{Instant}
+\begin{gqueryblock}
+@2026
+@2026-08
+@2026-08-24
+@2026-08-24_16:45
+@2026-08-24_16:45:15.123456789
+@-0027
+@262143-01-01
+@today
+@today_06:20:02
+@now
+@unix_1787589900.001
+\end{gqueryblock}
+
+Instants are UTC point-in-time values with nanosecond precision, written using
+a selection of formats with a \mono{@} prefix. For the absolute, date-based
+formats the subsecond, seconds, hours and minutes, days, and months components
+can be omitted in this order, with all of them defaulting to their lowest valid
+value. Only the seconds component may be fractional, representing the subsecond
+portion. Years must consist of at least four digits and may have a negative
+sign. \mono{now} and \mono{@today} are dependent on the current time when the
+query is executed. \mono{@today} defaults to midnight, unless a time of day is
+appended like in the example. \mono{@unix\_0} takes a number of non-leap
+seconds since midnight UTC on 1 January 1970, the Unix epoch, also referred to
+as a "Unix timestamp". This variant supports the full nanosecond precision
+range through a fractional subsecond component.
+% TODO: range footnote
+
+\paragraph{Timespan} \mono{Duration}
+\begin{gqueryblock}
+#2w1d
+#31d
+#5m59s
+#0.5s
+#1y2w3d4h5m6.789000001s
+#1m2y
+\end{gqueryblock}
+
+The available units are years (\mono{y}, 365 days), weeks (\mono{w}, 7 days),
+days (\mono{d}), hours (\mono{h}), minutes (\mono{m}), and seconds (\mono{s}).
+Each unit may appear at most once, and components may be written in any order.
+Like Instants, Durations support a fractional seconds value and are stored at
+nanosecond precision.
+
+\paragraph{Optionals} \mono{?T}
+\begin{gqueryblock}
+none
+some(-64)
+some(none)
+some(some("xyz"))
+\end{gqueryblock}
+
+Optional values are written as \mono{none} or \mono{some(expr)}, where
+\mono{expr} represents any expression of the optional's inner type \mono{T}.
+All optionals, including absent \mono{none} values, must adhere to the static
+type rules, \mono{none} is therefore a variant of type \mono{?T} even though it
+can never hold any value of type \mono{T}. This makes it different from a
+traditional \mono{NULL} value which is its own type and fits anywhere. In cases
+where the compiler cannot infer the inner type of an absent optional, it must
+be explicitly provided through a type annotation.
+% TODO: reference to type annotations
+
+\paragraph{Lists and tuples} \mono{List<T>} and \mono{(T, U, ...)}
+\begin{gqueryblock}
+[1, 2, 3]
+[]
+(1, "a", (false, 0.1), @now)
+[(some(2), "xyz")]
+(1,)
+\end{gqueryblock}
+
+Lists and tuples use square brackets and parentheses, respectively. Like
+\mono{none}, the empty list \mono{[]} may need an inner element type annotation
+in an ambiguous context. \mono{(1,)} is a one-element tuple, whereas \mono{(1)}
+is a standard parenthesized expression.
+
+\paragraph{Type constants} Numeric types
+\begin{gqueryblock}
+Int::MIN     // -9223372036854775808
+Int::MAX     //  9223372036854775807
+Float::MIN   // -1.7976931348623157e308f
+Float::MAX   //  1.7976931348623157e308f
+Dec::MIN     // -79228162514264337593543950335.0
+Dec::MAX     //  79228162514264337593543950335.0 
+\end{gqueryblock}
+
+Numeric types, which are \mono{Int}, \mono{Dec} and \mono{Float}, expose
+\mono{MIN} and \mono{MAX} constants.
+
+\subsubsection{Scalar methods}
+
+Methods are a type-specific postfix expression kind written with dot syntax,
+like \mono{value.method(argument, ...)}, binding tighter than unary and binary
+operations. They can be chained and composed like any other expression. The
+methods listed below are specific to scalar receivers, ones for collections and
+optionals are introduced with the operations they support in later sections.
+
+\paragraph{String methods}
+A \mono{String} supports substring tests with \mono{.contains(str)},
+\mono{.starts\_with(str)} and \mono{.ends\_with(str)}, where \mono{str}
+represents any value of type \mono{String}.
+
+\begin{gqueryblock}
+"grove".contains("o")         // true
+"hello".starts_with("hel")    // true
+"grove".ends_with("grove")    // true
+"example".starts_with("")     // true
+"grove".contains("O")         // false
+"100%".contains("%")          // true
+\end{gqueryblock}
+
+Case conversion uses \mono{.to\_upper()} and \mono{.to\_lower()}, and whitespace
+can be trimmed with \mono{.trim()}, \mono{.trim\_left()} and
+\mono{.trim\_right()}.
+
+\begin{gqueryblock}
+"GrOvE".to_lower()               // "grove"
+"grove".to_upper()               // "GROVE"
+"  hello world  ".trim()         // "hello world"
+" x ".trim_left()                // "x "
+" x ".trim_right()               // " x"
+\end{gqueryblock}
+
+\mono{.len()} returns the string's length in unicode scalars. Two strings are
+concatenated using \mono{.concat(str)}, instead of overloading the arithetic
+addition operator \mono{+}. \mono{.split(str)} yields a \mono{List<String>}
+containing substrings separated by the pattern passed as an argument. Any
+occurrence of the separator comprises a split site, including when it results
+in an empty string slice. An empty separator string places a split between
+every atom, splitting by Unicode scalar values.
+% TODO: unicode scalar footnote
+
+\begin{gqueryblock}
+"grove".len()                    // 5
+"é".len()                        // 1
+"hello".concat(" world")         // "hello world"
+"a,b,,c".split(",")              // ["a", "b", "", "c"]
+"abc".split("")                  // ["a", "b", "c"]
+"".split(",")                    // [""]
+\end{gqueryblock}
+
+\paragraph{Instant methods}
+An \mono{Instant} supports \mono{.year()}, \mono{.month()}, \mono{.day()},
+\mono{.hour()}, \mono{.minute()}, \mono{.second()}, each yielding the
+respective time component as an \mono{Int}, with the exception of
+\mono{.second()} which returns a \mono{Dec} containing the subsecond value.
+\mono{.weekday()} resolves to an integer representing the numbered days of the
+week starting with Sunday at 0. The Instant can be converted into a "Unix
+timestamp" using \mono{.epoch()}, yielding the number of non-leap seconds since
+the Unix epoch as a \mono{Dec}, and rendered as a \mono{String} timestamp
+according to the RFC 3339 standard with \mono{.to\_rfc3339()}. All values are
+UTC.
+% TODO: rfc3339 footnote
+
+\begin{gqueryblock}
+@2026-08-24_16:45:15.1234.year()      // 2026
+@2026-08-24_16:45:15.1234.month()     // 8
+@2026-08-24_16:45:15.1234.day()       // 24
+@2026-08-24_16:45:15.1234.hour()      // 16
+@2026-08-24_16:45:15.1234.minute()    // 45
+@2026-08-24_16:45:15.1234.second()    // 15.1234
+@2026-08-24_16:45:15.1234.weekday()   // 1
+@2026-08-24_16:45:15.1234.epoch()     // 1787589915.123456789
+@2026-08-24_16:45:15.1234.to_rfc3339()// "2026-08-24T16:45:15.123400Z"
+\end{gqueryblock}
+
+\paragraph{Duration methods}
+A \mono{Duration} supports \mono{.as\_seconds()}, \mono{.as\_minutes()},
+\mono{.as\_hours()}, \mono{.as\_days()}, each yielding the total timespan in
+terms of the respective unit as a \mono{Dec}. \mono{.abs()} returns the value
+with a positive sign.
+
+\begin{gqueryblock}
+#1h30m.as_minutes()              // 90.0
+#90s.as_minutes()                // 1.5
+#1m30s.as_hours()                // 0.025
+#1d12h.as_days()                 // 1.5
+#2w.as_days()                    // 14.0
+#1y.as_days()                    // 365.0
+#1.5s.as_seconds()               // 1.5
+(-#1h30m).abs().as_minutes()     // 90.0
+\end{gqueryblock}
+
+\paragraph{Bytes methods}
+\mono{Bytes} supports \mono{.len()}, which returns the value's byte count.
+
+\begin{gqueryblock}
+hex"00ff_1234".len()             // 4
+hex"".len()                      // 0
+b64"Zm9v".len()                  // 3
+\end{gqueryblock}
+
+\paragraph{Numeric type methods}
+All numeric types support \mono{.abs()} to normalize the sign. \mono{Float}
+additionally supports \mono{.round()}, \mono{.floor()} and \mono{.ceil()},
+which round the value to the nearest integer, towards positive infinity, and
+towards negative infinity, respectively, returning the rounded \mono{Float}.
+The predicates \mono{.is\_nan()} and \mono{.is\_finite()} return a boolean
+indicating whether the float is \mono{NaN}, or whether it is none of
+\mono{NaN}, negative infinity or positive infinity, respectively. \mono{Dec}
+supports \mono{.round\_dp(n)}, where \mono{n} is an integer argument, which
+rounds the value to \mono{n} decimal digits after the decimal point. The
+argument must be non-negative, and if it exceeds 28 the operation has no
+effect.
+% TODO: banker's rounding footnote
+
+\begin{gqueryblock}
+(-7).abs()                       // 7
+(-7.5f).abs()                    // 7.5f
+3.7f.round()                     // 4.0f
+(-3.7f).floor()                  // -4.0f
+(-3.7f).ceil()                   // -3.0f
+3.14159.round_dp(2)              // 3.14
+2.5.round_dp(0)                  // 2.0
+1.2345.round_dp(30)              // 1.2345
+Float::MAX.is_finite()           // true
+\end{gqueryblock}
