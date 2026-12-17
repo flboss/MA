@@ -1,0 +1,170 @@
+% !TeX root = ../../main.tex
+
+\subsection{Expressions, operators, and conditionals}
+\label{sec:query-expressions}
+
+Expressions are the main compositional unit of the query language. Operators
+combine them according to fixed type rules, while Conditionals select between
+expressions of the same type.
+
+\subsubsection{Precedence and associativity}
+
+Operators bind from highest to lowest precedence as follows:
+
+\begin{enumerate}
+	\item Postfix operations: method calls, tuple access, and casts.
+	\item Unary \mono{-}, \mono{!}, and \mono{\&} (row references covered with mutations).
+		% TODO: add reference to mutations
+	\item \mono{*}, \mono{/}, \mono{\%}, and \mono{mod}.
+	\item \mono{+} and \mono{-}.
+	\item \mono{<}, \mono{>}, \mono{<=}, and \mono{>=}.
+	\item \mono{==}, \mono{!=}, and \mono{in}.
+	\item \mono{\&\&}.
+	\item \mono{||}.
+\end{enumerate}
+
+All binary operators are left-associative. Precedence can be overridden and
+expressions can be grouped using parentheses. Notable from the precedence order
+is that postfix operations bind tighter than prefix operators, and casts bind
+tighter than binary operators. For example, \mono{1 + 2 as Int} is parsed as
+\mono{1 + (2 as Int)}.
+
+\subsubsection{Arithmetic}
+
+Unary \mono{-} negates an \mono{Int}, \mono{Float}, \mono{Dec}, or
+\mono{Duration} value. An \mono{Instant} cannot be negated, because it
+represents a point in time without a sign, unless represented in a specific
+signed format, such as Gregorian calendar years. Negating \mono{Int::MIN}
+overflows, which aborts the query in checked integer arithmetic mode.
+
+Binary arithmetic requires both operands to have compatible types according to
+the following table of valid operations. There is no implicit numeric
+promotion.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|l|l|l|}
+		\hline
+		\textbf{Left}                           & \textbf{Right}                          & \textbf{Operators}     & \textbf{Result} \\
+		\hline
+		\mono{Int}                              & \mono{Int}                              & \mono{+ - * / \% mod}  & \mono{Int}      \\
+		\mono{Float}                            & \mono{Float}                            & \mono{+ - * / \% mod}  & \mono{Float}    \\
+		\mono{Dec}                              & \mono{Dec}                              & \mono{+ - * / \% mod}  & \mono{Dec}      \\
+		\mono{Instant}                          & \mono{Duration}                         & \mono{+ -}             & \mono{Instant}  \\
+		\mono{Instant}                          & \mono{Instant}                          & \mono{~~-}             & \mono{Duration} \\
+		\mono{Duration}                         & \mono{Duration}                         & \mono{+ -~~~~~\% mod}  & \mono{Duration} \\
+		\mono{Duration}                         & \mono{Duration}                         & \mono{~~~~~~/}         & \mono{Dec}      \\
+		\mono{Duration}                         & \mono{Int}, \mono{Float}, or \mono{Dec} & \mono{~~~~* /}         & \mono{Duration} \\
+		\mono{Int}, \mono{Float}, or \mono{Dec} & \mono{Duration}                         & \mono{~~~~*}           & \mono{Duration} \\
+		\hline
+	\end{tabular}
+	\caption{Binary arithmetic valid type combinations.}
+	\label{tab:arithmetic-types}
+\end{table}
+
+Any other combination causes a compile error.
+% \mono{Duration * Duration} and \mono{Instant + Instant} are not defined.
+
+\mono{\%} is the C-style remainder operator, whose result sign follows the
+dividend, whereas \mono{mod} is the Euclidean remainder operator whose result
+is always non-negative.
+% TODO: remainder kinds footnote
+
+\begin{gqueryblock}
+-7 % 3       // -1
+-7 mod 3     //  2
+7 % -3       //  1
+7 mod -3     //  1
+#90s / #20s  //  4.5
+#90s % #20s  //  #10s
+\end{gqueryblock}
+
+\mono{Dec} arithmetic is exact within the representable range. Results are
+normalized, and excess significant digits are rounded with banker's rounding.
+True overflow follows the schema's \mono{dec\_arithmetic} policy. \mono{Float}
+uses IEEE-754 arithmetic, additionally with the schema's \mono{float\_checks}
+enabled, a non-finite result aborts the query, otherwise it is allowed to
+propagate according to the standard's rules. Behavior on integer overflow is
+defined by the schema's \mono{int\_arithmetic} setting: set to checked it
+aborts, saturating arithmetic clamps to the representable range, and wrapping
+arithmetic wraps around on overflow. \mono{Instant} and \mono{Duration}
+overflow cause the query to abort. Integer division truncates toward zero.
+Division or remainder by zero abort the query.
+
+SQLite, like many SQL engines, applies numeric coercion to mixed numeric
+operands, and coerces overflowing integers into floats, possibly leading to
+heterogenously typed column data when incrementing integers, for example. There
+are no coercion mechanisms in Grove, with all conversions being explicit
+through type casts.
+% TODO: reference casts section
+
+\begin{sqlblock}
+SELECT downloads + 1.5 AS adjusted FROM releases;
+\end{sqlblock}
+
+SQLite evaluates this as a real value, due to the right addition operand's type
+and value. In Grove, \mono{downloads + 1.5} is a compile error because
+\mono{Int} and \mono{Dec} do not mix, the operands must instead be cast
+explicitly, as in \mono{(downloads as Dec) + 1.5}.
+
+\subsubsection{Comparison, equality, and membership}
+
+Comparison operators are \mono{==}, \mono{!=}, \mono{<}, \mono{>}, \mono{<=},
+and \mono{>=}. Equality is structural and defined for compatible types.
+Ordering is defined only for types with a total order, which encompasses
+scalars and tuples of orderable elements.
+
+Records compare structurally and without regard for field order for equality,
+while lists compare element-wise and order-sensitively. Enums compare only to
+the same enum type. \mono{?T} is incompatible with \mono{T} for the purposes of
+comparison, as they are distinct types. \mono{none == none} is \mono{true}, so
+long as both sides are of the same type, and two present optionals of the same
+type compare by their inner value. Equality of a \mono{Float} follows the IEEE
+standard and is \mono{false} for \mono{NaN == NaN}.
+
+The \mono{in} operator tests membership in a tuple, corresponding to
+\mono{.contains(item)} of \mono{List<T>} but tolerating the heterogenous tuple
+member types. For a release, for example:
+
+\begin{gqueryblock}
+channel in (ReleaseChannel::Stable, ReleaseChannel::Beta)
+\end{gqueryblock}
+
+Unlike SQL's three-valued logic, comparison strictly returns a value of type
+\mono{Bool}, never yielding an unknown third value.
+
+\subsubsection{Logical operators}
+
+The logical operators are \mono{\&\&} for AND, \mono{||} for OR, and \mono{!}
+for NOT. All operands of the logical operators must be of type \mono{Bool}, and
+both \mono{\&\&} and \mono{||} short-circuit on evaluation.
+
+\begin{gqueryblock}
+!archived && license != none
+\end{gqueryblock}
+
+\subsubsection{Conditionals}
+
+\mono{if} introduces a conditional, which is an expression comprised of a
+condition, as well as a brace-delimited block containing a result expression. A
+final \mono{else} branch is required, following any number of additional
+intermediate \mono{if else} branches with separate conditions. All condition
+expressions must be of type \mono{Bool}, and all branch expressions must have
+the same type. Only the selected branch is evaluated. For a release, for
+example:
+
+\begin{gqueryblock}
+if downloads > 10000 { "high" }
+else if downloads > 1000 { "medium" }
+else { "low" }
+\end{gqueryblock}
+
+An unparenthesized condition may not contain a projection, because the first
+\mono{\{} opens the branch body. Wrap the whole condition in parentheses if it
+needs braces. \mono{if} may be used inside projections and filters, like any
+other expression.
+
+SQL's \mono{CASE} expression is the closest analogue to Grove's \mono{if}
+expressions, although its rules are less strict about exhaustiveness, allowing
+omission of the final \mono{ELSE} for a \mono{NULL} default value, for example.
