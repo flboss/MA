@@ -64,7 +64,27 @@ promotion.
 \end{table}
 
 Any other combination causes a compile error.
-% \mono{Duration * Duration} and \mono{Instant + Instant} are not defined.
+
+The allowed temporal type combinations follow from the semantics of what they
+represent rather than from a general numeric rule. A \mono{Duration} is a span
+of time, so it can be added to or subtracted from another duration, and it can
+be scaled by an ordinary number, as in \mono{\#30m * 2}. Dividing a duration by
+a number splits it into that many equal chunks, yielding another duration.
+Dividing one duration by another asks how many times the right span fits into
+the left one, so the result is a \mono{Dec}, for example, \mono{\#90s / \#20s}
+is \mono{4.5}. The remainder is then the \mono{Duration} left after fitting the
+right span as many whole times as possible, so \mono{\#90s \% \#20s} is
+\mono{\#10s}. Multiplying two durations is not defined, because the result
+would be a squared time unit, such as seconds squared, rather than a time span.
+
+An \mono{Instant} is a point in time, so it can be shifted by a duration
+through addition and subtraction, yielding another instant. Subtracting one
+instant from another yields the signed difference as a time span between them,
+so this returns a duration. Adding two instants, or multiplying or dividing an
+instant, has no meaningful result, because instants have no semantic zero point
+that would make such operations well-defined. In short, arithmetic between two
+instants is limited to subtraction, and arithmetic between an instant and a
+duration is limited to shifting the instant.
 
 \mono{\%} is the C-style remainder operator, whose result sign follows the
 dividend, whereas \mono{mod} is the Euclidean remainder operator whose result
@@ -76,8 +96,6 @@ is always non-negative.
 -7 mod 3     //  2
 7 % -3       //  1
 7 mod -3     //  1
-#90s / #20s  //  4.5
-#90s % #20s  //  #10s
 \end{gqueryblock}
 
 \mono{Dec} arithmetic is exact within the representable range. Results are
