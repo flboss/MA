@@ -1,0 +1,95 @@
+% !TeX root = ../../main.tex
+
+\subsection{Navigation}
+\label{sec:query-navigation}
+
+\subsubsection{Field navigation}
+
+Navigation over record fields uses \mono{.} , which is defined as a postfix
+operation on either a record value or a \mono{List<R>} with inner record
+values. The result's cardinality depends on whether the input is a single
+record or a collection of them.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|l|}
+		\hline
+		\textbf{Expression}                              & \textbf{Result type}       \\
+		\hline
+		\mono{packages}                                  & \mono{List<Package>}       \\
+		\mono{packages.name}                             & \mono{List<String>}        \\
+		\mono{packages.releases}                         & \mono{List<List<Release>>} \\
+		\mono{packages.releases.flatten()}               & \mono{List<Release>}       \\
+		\mono{packages.forked\_from}                     & \mono{List<?Package>}      \\
+		\mono{(\{name = "grove", downloads = 42\}).name} & \mono{String}              \\
+		\mono{(\{inner = \{value = 1\}\}).inner.value}   & \mono{Int}                 \\
+		\hline
+	\end{tabular}
+	\caption{Navigation shapes and their resulting cardinality.}
+	\label{tab:navigation}
+\end{table}
+
+When navigating over a list, if the navigated field's type itself is a list,
+the resulting value is a nested list. For example, \mono{packages.releases}
+returns one list per package, resulting in \mono{List<List<Release>>}, where
+each inner list corresponds to one package. Navigation over a single record
+simply accesses the named field's value.
+
+The list method \mono{.flatten()} converts from any \mono{List<List<T>>} value
+to a \mono{List<T>} by joining all inner lists together, removing exactly one
+level of list nesting.
+
+To write a similar operation in SQL, joins would be used to represent field
+navigation across a relationship endpoint, flattening the result: joining
+packages and releases produces one row per package-release pair and repeats the
+package data. Grove navigation preserves the hierarchy, and flattening is
+explicit.
+
+\subsubsection{Optional chaining}
+\label{sec:optional-chaining}
+
+The optional-chaining variation of the \mono{.} operator is \mono{?.}, wherein
+the number of leading \mono{?}s signifies the depth, such as \mono{??.} for two
+optional layers, and \mono{????.} for four.
+
+For depth \mono{N}, if the base has at least \mono{N} direct optional wrappers,
+exactly these layers are unwrapped exactly, the field, tuple, or method
+operation is performed on the inner value, and the result is re-wrapped in
+\mono{N} optional layers. If any of the optional layers to be unwrapped is
+absent, the operation is skipped and the already-present outer layers are
+preserved.
+
+\begin{gqueryblock}
+some({ name = "grove" })?.name                // some("grove")
+(none as ?{ name: String })?.name             // none
+some({ signed_at = some(@2026) })?.signed_at  // some(some(@2026))
+some(some((1, 2)))??.1.flatten()              // some(2)
+
+some(some(-3))?.abs()                         // error: abs on ?Int
+some(some(-3))??.abs()                        // some(some(3))
+some(some(-3))???.abs()                       // error: insufficient optional layers
+
+some(none as ?Int)??.abs()                    // some(none)
+(none as ?Int)?.abs()                         // none
+\end{gqueryblock}
+
+The optional-chaining operator at depth one is similar in function to the
+optional \mono{.map()}, except that \mono{map} evaluates an arbitrary
+expression, while \mono{?.} can only perform a field, tuple, or method access.
+% TODO: add reference to optional methods section
+
+\subsubsection{Tuple access}
+
+Tuple element access syntax is similar to field access but using the element's
+zero-based index, such as \mono{.0}, \mono{.1}, and so on. Out-of-range indices
+and non-tuple receivers constitute compile errors. 
+
+\begin{gqueryblock}
+(true, (0.1, "abc")).1.0           // 0.1
+("a", 1, false).2                  // false
+\end{gqueryblock}
+
+Tuple access supports the optional chaining operator with identical rules to
+field access, using \mono{?.N}-like syntax as described in
+\cref{sec:optional-chaining}.
