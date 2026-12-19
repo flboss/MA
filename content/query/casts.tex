@@ -1,0 +1,189 @@
+% !TeX root = ../../main.tex
+
+\subsection{Casts and type annotations}
+\label{sec:query-casts}
+
+Grove has two explicit type conversion operators: \mono{as} for infallible
+casts and type annotations, as well as \mono{as?} for fallible casts. Other
+than with explicit operations like these, values are never implicitly coerced
+into another type. Both operators belong to the postfix group and bind tighter
+than binary and unary operators.
+
+\subsubsection{The \mono{as} operator}
+
+\mono{as} can follow any standard expression and accepts a type expression on
+its right side. Type expressions exist in parallel to normal value expressions
+and can be used to represent any valid query type, recursively composed of
+following kinds, where \mono{T} and \mono{U} signify any other type expression
+and an ellipsis (\mono{...}) signifies a repeating pattern:
+
+\begin{enumerate}
+	\item Scalar types: \mono{Int}, \mono{Dec}, \mono{Float}, \mono{Bool}, \mono{String}, \mono{Bytes}, \mono{Duration} and \mono{Instant}
+  \item \mono{?T} for optionals
+  \item \mono{List<T>} for lists
+  \item \mono{(T, U, ...)} for tuples
+  \item \mono{\{a: T, b: U, ...\}} for records
+  \item Schema-declared enum and struct names
+\end{enumerate}
+
+All of the composite types nest the same way to any depth, which includes
+optionals. For example, \mono{??String} and \mono{?List<Int>} are valid type
+expressions. The remaining three composite types require at least one element,
+or exactly one in the case of \mono{List<T>}, to be valid. Record fields are
+order-insensitive, for example the type expressions \mono{\{i: Int, s:
+String\}} and \mono{\{s: String, i: Int\}} represent the same type.
+% TODO: optional similar rust/haskell footnote (or elsewhere)
+
+\subsubsection{Type annotations}
+
+When the type of the expression preceding \mono{as} has parts which could not
+be inferred from the value itself or any of the surrounding context, a type
+expression after \mono{as} can resolve this ambiguity by providing the
+expression's full intended type. This use of \mono{as} is called a type
+annotation, which is consumed at compile time to allow the type checker to
+verify otherwise ambiguous queries and does not trigger a runtime type
+conversion. An expression cannot be annotated with a type that contradicts any
+of the known facts from the expression's environment. For instance, an empty
+array \mono{[]} is determined to be of type \mono{List<T>} during semantic
+analysis, but without additional context the inner type \mono{T} cannot be
+determined. In this scenario, a type annotation can resolve the ambiguity.
+However, if the empty array was instead inside a construct that helped infer
+the inner type, such as a conditional, whose branches must be of the same type,
+\mono{T} is no longer ambiguous and the type annotation is no longer needed, or
+it must provide information consistent with what the compiler is already aware
+of.
+
+\begin{gqueryblock}
+// ambiguous
+[] as List<Int>
+// unambiguous
+if false { [1, 2, 3] } else { [] /* as List<Int> */ }
+
+none as ?String
+some(none) as ??Int
+[none] as List<?Bool>
+\end{gqueryblock}
+
+\subsubsection{Infallible casts}
+
+When the expression is already unambiguous and its type differs from the one provided by \mono{as},
+a runtime type conversion operation is performed if the pair is allowed:
+
+\begin{gqueryblock}
+1 as Float                        // 1.0f
+(15 / 2) as Dec                   // 7.0
+7.8 as Int                        // 7
+ReleaseChannel::Stable as String  // "stable"
+99 as String                      // "99"
+true as Int                       // 1
+"hello"                           // hex"68 65 6c 6c 6f"
+\end{gqueryblock}
+
+The supported infallible conversions accepted by \mono{as} are listed below.
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{From}  & \textbf{To}                            & \textbf{Behavior}                                 \\
+		\hline
+		\mono{Int}     & \mono{Float}                           & nearest \mono{f64} (exact within range)           \\
+		\mono{Int}     & \mono{Dec}                             & exact conversion                                  \\
+		\mono{Int}     & \mono{String}                          & base 10 text                                      \\
+		\mono{Float}   & \mono{Int}                             & truncate toward zero                              \\
+		\mono{Float}   & \mono{Dec}                             & exact within precision; abort on \mono{NaN}       \\
+		\mono{Float}   & \mono{String}                          & base 10 text with decimal point (\mono{f} suffix) \\
+		\mono{Dec}     & \mono{Int}                             & truncate toward zero                              \\
+		\mono{Dec}     & \mono{Float}                           & nearest \mono{f64}                                \\
+		\mono{Dec}     & \mono{String}                          & base 10 text with decimal point                   \\
+		\mono{Bool}    & \mono{Int}                             & \mono{0} or \mono{1}                              \\
+		\mono{Bool}    & \mono{String}                          & \mono{"true"} or \mono{"false"}                   \\
+		\mono{String}  & \mono{Bytes}                           & raw UTF-8 bytes                                   \\
+		\mono{Instant} & \mono{String}                          & RFC 3339 text                                     \\
+		Enum           & underlying \mono{Int} or \mono{String} & variant's underlying value                        \\
+		\hline
+	\end{tabular}
+	\caption{Infallible casts performed by \mono{as}.}
+	\label{tab:infallible-casts}
+\end{table}
+
+For the conversion of \mono{Instant} and \mono{Duration} values to numeric
+types, there are methods like \mono{.epoch()}, \mono{.as\_seconds()}, and
+others as detailed in \cref{sec:scalar-methods}.
+
+\subsubsection{Fallible casts}
+
+As the fallible counterpart to \mono{as}, \mono{as?} performs a fallible
+conversion and therefore always returns an optional value. When a conversion is
+unsuccessful, the return value is simply \mono{none}. This enables conversions
+like parsing a string into another type and numeric conversions that do not
+clamp to the target type's representable range.
+
+\begin{gqueryblock}
+"42" as? Int             // some(42)
+"not a number" as? Int   // none
+\end{gqueryblock}
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{From}               & \textbf{To}    & \textbf{Behavior}                                    \\
+		\hline
+		\mono{String}               & \mono{Int}     & strict parse                                         \\
+		\mono{String}               & \mono{Float}   & strict parse; checked finite                         \\
+		\mono{String}               & \mono{Dec}     & strict parse                                         \\
+		\mono{String}               & \mono{Bool}    & \mono{true}/\mono{false}, case-insensitive           \\
+		\mono{String}               & \mono{Instant} & accepted timestamp forms (see below)                 \\
+		\mono{Int}                  & \mono{Bool}    & only \mono{0} and \mono{1}                           \\
+		\mono{Bytes}                & \mono{String}  & valid UTF-8 only                                     \\
+		\mono{Float}                & \mono{Int}     & finite, no fractional component, in \mono{i64} range \\
+		\mono{Dec}                  & \mono{Int}     & no fractional component, in \mono{i64} range         \\
+		\mono{Float}                & \mono{Dec}     & finite, representable                                \\
+		\mono{String} or \mono{Int} & Enum           & matches a variant's underlying value                 \\
+		\hline
+	\end{tabular}
+	\caption{Fallible casts performed by \mono{as?}.}
+	\label{tab:fallible-casts}
+\end{table}
+
+The fallible cast result and target type is wrapped in an optional as part of
+the conversion, which is a property of every \mono{as?} cast and therefore does
+not need to be expressed as part of the written conversion target type. Unlike
+with infallible casts using \mono{as}, type annotations in the form of no-op
+target types are therefore inexpressible and not allowed with \mono{as?}.
+
+Unlike infallible casts, strict numeric conversions reject fractional values
+for \mono{Int} targets instead of truncating, which is primarily meant for
+values which are expected to be integral, or for ones where \mono{.round()},
+\mono{.floor()}, or \mono{.ceil()} has already been applied.
+
+The \mono{as? Instant} conversion accepts RFC 3339 timestamps with a \mono{Z}
+(meaning UTC) or numeric offset, derivative space-separated date and time
+forms, and date-only forms:
+
+\begin{gqueryblock}
+"2026-08-24T16:45:15.123Z" as? Instant   // @2026-08-24_16:45:15.123
+"2026-08-24T16:45:56+02:00" as? Instant  // @2026-08-24_14:45
+"2026-08-24 12:34:56" as? Instant        // @2026-08-24_12:34:56
+"2026-08-24" as? Instant                 // @2026-08-24
+\end{gqueryblock}
+
+Comparable in some ways to Grove's cast operators, SQLite's \mono{CAST(expr AS
+typename)} is a single infallible operation with specific edge cases. For
+example, it silently defaults to zero when encountering an unparseable string
+during an integer cast, which is indistinguishable from it having parsed a
+valid string containing \mono{"0"}, whereas Grove separates infallible
+conversion from fallible parsing:
+
+\begin{sqlblock}
+SELECT CAST('not a number' AS INTEGER);     -- 0
+SELECT CAST('0' AS INTEGER);                -- 0
+\end{sqlblock}
+
+\begin{gqueryblock}
+"not a number" as? Int     // none
+"0" as? Int                // some(0)
+\end{gqueryblock}

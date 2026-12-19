@@ -33,9 +33,8 @@ An enum's nominal value variants are constructed as
 \mono{ReleaseChannel::Stable}, and enum values are only interchangable from
 within the same enum. Enums values support equality and membership but no
 ordering, so they cannot be compared with \mono{<}/\mono{>} or sorted. Casting
-to the underlying \mono{Int} or \mono{String} provides an explicit order when
-one is needed.
-% TODO: casts section reference
+to the underlying \mono{Int} or \mono{String} provides an orderable type when
+one is needed. The cast rules are described in \cref{sec:query-casts}.
 
 Row references are another query type, but they are tied closely to mutation
 operations on non-owning relationships, therefore they are introduced along
@@ -178,8 +177,8 @@ type rules, \mono{none} is therefore a variant of type \mono{?T} even though it
 can never hold any value of type \mono{T}. This makes it different from a
 traditional \mono{NULL} value which is its own type and fits anywhere. In cases
 where the compiler cannot infer the inner type of an absent optional, it must
-be explicitly provided through a type annotation.
-% TODO: reference to type annotations
+be explicitly provided through a type annotation, as described in
+\cref{sec:query-casts}.
 
 \paragraph{Lists and tuples} \mono{List<T>} and \mono{(T, U, ...)}
 \begin{gqueryblock}
@@ -209,6 +208,7 @@ Numeric types, which are \mono{Int}, \mono{Dec} and \mono{Float}, expose
 \mono{MIN} and \mono{MAX} constants.
 
 \subsubsection{Scalar methods}
+\label{sec:scalar-methods}
 
 Methods are a type-specific postfix expression kind written with dot syntax,
 like \mono{value.method(argument, ...)}, binding tighter than unary and binary

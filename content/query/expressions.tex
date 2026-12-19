@@ -114,8 +114,7 @@ SQLite, like many SQL engines, applies numeric coercion to mixed numeric
 operands, and coerces overflowing integers into floats, possibly leading to
 heterogenously typed column data when incrementing integers, for example. There
 are no coercion mechanisms in Grove, with all conversions being explicit
-through type casts.
-% TODO: reference casts section
+through type casts, described in \cref{sec:query-casts}.
 
 \begin{sqlblock}
 SELECT downloads + 1.5 AS adjusted FROM releases;
