@@ -1,0 +1,97 @@
+% !TeX root = ../../main.tex
+
+\subsection{Projections}
+\label{sec:query-projections}
+
+A projection, written using curly braces as a postfix, shapes a new record from
+an existing one. The operation is defined for a single record, as well as a
+list of records, in which case the projection is applied individually for every
+element.
+
+In its most basic form, a projection names a set of fields to retain from the
+value it is applied on, with all others being discarded. An empty projection
+\mono{\{\}} is rejected:
+
+\begin{gqueryblock}
+packages { name, summary }    // { name: String, summary: ?String }
+packages { }                  // error: empty projection
+\end{gqueryblock}
+
+In this pristine form, where the operation selects a subset of the available
+fields for the output, it corresponds directly to the unary projection
+operation in relational algebra.
+% TODO: footnote
+There is, however, also the ability to go beyond this by defining new fields
+derived from the existing ones using any expression. Similar to list predicates
+when their element type is a record, this expression has all existing fields in
+scope. The new field is given a name and a value derived from the record's
+existing fields:
+
+\begin{gqueryblock}
+packages {
+    name,
+    release_count = releases.len()
+}
+\end{gqueryblock}
+
+This enables nesting projections by projecting over a relationship inside
+another projection:
+
+\begin{gqueryblock}
+packages {
+    name,
+    releases = releases {
+        version,
+        downloads,
+    },
+}
+\end{gqueryblock}
+
+A projection item that is not given an explicit name using \mono{name = ...}
+must be a pure field path, consisting of an identifier followed by
+\mono{.field} or \mono{?.field} navigation. Anything else requires explicit
+name assignment, keeping name inference narrowly scoped and predictable.
+Additionally, in order for the projection to produce valid records, no two
+output fields may carry the same name.
+
+\begin{gqueryblock}
+packages { name }                            // { name: String }
+packages { forked_from?.name }               // { name: ?String }
+packages { name, forked_from?.name }         // error: duplicate name
+packages { forked_from_name = forked_from?.name }
+                                  // { forked_from_name: ?String }
+packages { release_count = releases.len() }  // { release_count: Int }
+packages { releases = releases { version } }
+                                  // { releases: { version: String } }
+packages {
+    name,
+    state = if archived { "archived" } else { "active" },
+    popular_releases = releases[downloads > 1000] { version },
+} // { name: String, state: String,
+  //                     popular_releases: List<{ version: String }> }
+\end{gqueryblock}
+
+For convenience, the spread item \mono{...} may be used as an equivalent to
+naming all remaining fields. It produces exactly equivalent results to manually
+listing all fields from the input record for whose names the projection does
+not already define an output field. A base field is omitted if an explicit item
+already uses its output name, regardless of whether the explicit item appears
+before or after the spread. The spread item may appear only once, at any
+position in the projection:
+
+\begin{gqueryblock}
+let example = { a = "abc", b = some(5), c = false };
+
+example                           // { a: String, b: ?Int, c: Bool }
+example { a, ... }                // { a: String, b: ?Int, c: Bool }
+example { ..., a }                // { b: ?Int, c: Bool, a: String }
+example { a = bool as Int, ... }  // { a: Int, b: ?Int, c: Bool }
+\end{gqueryblock}
+
+Trailing commas are always allowed, and recommended when a newline follows,
+such as when writing a projection across multiple lines.
+
+SQL's \mono{SELECT} clause is the closest corresponding operation to Grove's
+projections, as it also chooses, aliases and derives output columns. However,
+due to how relational rows are built, its result is always flat, requiring all
+(derived) columns to hold individual scalars.
