@@ -1,0 +1,104 @@
+% !TeX root = ../../main.tex
+
+\subsection{Filtering and predicates}
+\label{sec:query-filtering}
+
+A filter operates on a \mono{List<T>}, evaluating a boolean expression for
+every element and retaining the ones for which it returns \mono{true}. The
+operation is written in a postfix manner using square brackets. When the list's
+element type is a record, all fields of the list element currently being
+evaluated are in scope and accessible by their name for the filter expression:
+
+\begin{gqueryblock}
+packages[!archived]
+releases[downloads > 1000]
+releases[channel == ReleaseChannel::Stable]
+\end{gqueryblock}
+
+The filter expression needs to be of type \mono{Bool}, no other values have a
+defined truthiness or can be coerced into a boolean.
+% TODO: truthiness footnote
+Filter operations may be chained, as they modify the value they operate on,
+therefore returning the same type.\footnote{
+  Chaining filters is equivalent to writing \mono{\&\&}:
+  \mono{packages[!archived][license != none]} is equivalent to
+  \mono{packages[!archived \&\& license != none].}
+}
+As long as the expression evaluates to a boolean, there are no restrictions on
+the allowed set of operations inside a filter, including that relationships may
+be traversed through the endpoint fields which are in scope:
+
+\begin{gqueryblock}
+packages[releases.any(downloads > 1000)]
+\end{gqueryblock}
+
+The square bracket postfix syntax is syntactic sugar for the
+\mono{.filter(pred)} method, available on \mono{List<T>}. The argument to this
+method is a predicate boolean expression, which is applied on every list
+element. As mentioned above, predicate expressions place all record fields in
+scope if the list element type is a record, otherwise, the entire element is
+placed in scope under the identifier \mono{\$}.
+
+Besides \mono{.filter(pred)} and its bracket shorthand, \mono{.any(pred)} and
+\mono{.all(pred)} are predicate methods, and so is \mono{.find(pred)}. \mono{filter} evaluates the predicate for all elements,
+retaining the ones for which it matches and returning them as a list,
+preserving order and duplicates. The remaining predicate methods, on the other
+hand, collapse the input list into a single value. For \mono{any} and
+\mono{all}, this is a boolean. \mono{.any(pred)} returns \mono{true} if the
+predicate is true for any element, whereas \mono{.all(pred)} returns
+\mono{true} if the predicate is true for all elements. For an empty list,
+\mono{all} is \mono{true} and \mono{any} is false. \mono{find} returns the
+first input list element that fulfills the predicate, if any. Its return type
+is therefore \mono{?T}, depending on the input list type \mono{List<T>}. All
+three collapsing predicate methods short-circuit where evaluating the predicate
+for the remaining elements cannot change the result.
+
+\begin{gqueryblock}
+releases.any(downloads > 1000)                // Bool
+packages.all(releases.any(downloads > 1000))  // Bool
+packages.find(name == "grove")                // ?Package
+\end{gqueryblock}
+
+\begin{gqueryblock}
+[-1, -2, 2, 3][$ > 0]                       // [2, 3]
+[3, 2, 1].filter($ > 1)                     // [3, 2]
+[].filter($ > 0)                            // []
+
+[].any($ > 0)                               // false
+[-1, 0, 2].any($ > 0)                       // true
+
+[].all($ > 0)                               // true
+[2, 6, 4, 4].all($ % 2 == 0)                // true
+
+[-1, 0, 2, 3, 5].find($ > 0 && $ % 2 != 0)  // some(3)
+[-1, -3].find($ > 0)                        // none
+\end{gqueryblock}
+
+The equivalents to Grove's list predicate methods with the simple example
+predicate \mono{downloads > 1000} on \mono{List<Release>} can be expressed
+using different query shapes in SQL:
+
+\begin{sqlblock}
+-- filter
+SELECT version FROM releases WHERE downloads > 1000;
+
+-- any
+SELECT COUNT(*) > 0 FROM releases WHERE downloads > 1000;
+
+-- all
+SELECT COUNT(*) > 0 FROM releases WHERE NOT (downloads > 1000);
+
+-- find
+SELECT version FROM releases WHERE downloads > 1000 LIMIT 1;
+\end{sqlblock}
+
+\begin{gqueryblock}
+releases[downloads > 1000]
+releases.any(downloads > 1000)
+releases.all(downloads > 1000)
+releases.find(downloads > 1000)
+\end{gqueryblock}
+
+When the predicate expression is more complicated, especially when traversing
+relationships, it cannot simply be inserted into the SQL patterns shown above,
+instead requiring separate structure such as joins.
