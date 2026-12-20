@@ -1,0 +1,219 @@
+% !TeX root = ../../main.tex
+
+\subsection{Mutations}
+\label{sec:query-mutations}
+
+\subsubsection{Mutations and storage provenance}
+
+\mono{.insert(...)}, \mono{.update(...)}, and \mono{.delete()} are mutations,
+written as methods on qualifying expressions. These must fulfill specific
+requirements depending on the mutation kind, and act as the mutation's target.
+Mutations produce no value, they are therefore statements and only allowed in
+the top level of a query, also requiring a trailing semicolon. All statements
+in a query file run in order inside one underlying database transaction. Any
+runtime error rolls back both the database changes and the lexical environment.
+
+During evaluation, a value may either be materialized from storage or
+constructed by the query. Any record read from a database table is tagged at
+runtime with a hidden row identity, and similarly a list read from the database
+through a root or relationship carries a hidden collection identity. This
+provenance enables tracing a value to a table and to specific rows. Certain
+operations always produce records without storage provenance, such as
+projections, record literals, \mono{map} over lists, or \mono{let}
+bindings,\footnote{
+	A value bound by \mono{let} is a snapshot of data which remains unchanged
+	across mutation statements. It can therefore not provide up-to-date storage
+	provenance, as its corresponding rows might have been deleted since it was
+	bound.
+}
+even when the input values are tracable. Such values are ordinary data and
+cannot serve as mutation targets. Eligibility of a specific expression as a
+mutation target is verified at compile time.
+
+\mono{update} and \mono{delete} operate on existing rows, so their target must
+be a stored record or a list of stored records, where only the records
+themselves are required to be traceable. For example,
+\mono{packages[!archived]} produces a list of stored package rows, and
+\mono{packages.find(name == "grove").unwrap()} evaluates to one stored package,
+which are both valid targets to be updated or deleted. A projection such as
+\mono{packages \{ name \}} or a constructed record is rejected because there is
+no stored row to change.
+
+\mono{insert} has different requirements because it adds rows or links. Its
+target must identify a single tracable collection, but it does not rely on its
+elements to be tracable, the target list could be empty for example. A root
+such as \mono{packages} is a \mono{List<Package>}, and an owning relationship
+such as \mono{packages.find(name == "grove").unwrap().releases} is a
+\mono{List<Release>}, both tracable to a specific database origin. Inserting
+records there inserts new database rows and recursively its owned children as
+well. A flattened or extended list is rejected because it no longer identifies
+one collection, for instance \mono{packages.releases.flatten()} merges the
+release lists of many packages into a single list, no longer uniquely
+identifying an insert location. Filters preserve the collection identity, so
+filtering a root does not prevent inserting into it, nor does it prevent
+updating or deleting the filtered records.
+
+Inserting into a non-owning collection works differently, as its rows must
+already exist in the database and be owned elsewhere to satisfy ownership
+requirements, since the non-owning collection does not own them. Non-owning
+insert values are therefore row references, which link to existing database
+rows. \mono{update} and \mono{delete} work unchanged through non-owning
+relationships, because updating or deleting data only requires it to be
+identifiable and poses no ownership restrictions.
+
+Inserting into nested owned collections, row references, and deleting records
+which recursively own or reference further records are all abstract operations,
+involving potentially many underlying database queries, depending on the
+operation and value shape, to insert recursive collections, insert records with
+ownership by a specific record on the other end of an owning relationship,
+update foreign keys, and so on. These operate without any concern for foreign
+keys and the flat underlying representation, with naturally nested structure in
+the query language, only later being applied onto the underlying database by
+the executor.
+
+\subsubsection{Row references}
+
+A row reference points to an existing stored row without copying it or carrying
+any data itself. It is created with the unary \mono{\&} operator inside
+\mono{insert} or \mono{update} arguments from the storage provenance data of
+records, discarding the record value itself.\footnote{
+	In practice, the compiler will have determined during liveness analysis that
+	no data is required, and will have skipped fetching it from storage in the
+	first place.
+}
+The row reference operation works on individual records with storage identity,
+or through optional and list containers, which reduces situations where
+\mono{map} must be used.
+
+\begin{gqueryblock}
+&packages.first().unwrap()                 // &Package
+&packages.find(name == "grove")            // ?&Package
+&packages.take(5)                          // List<&Package>
+&packages.first().releases                 // ?List<&Release>
+\end{gqueryblock}
+
+Naturally, only records that originate from storage may become row references.
+The resulting row reference value is opaque and only usable for non-owning
+mutations.
+
+\subsubsection{Mutation ownership semantics}
+
+Owning relationships express containment, with the parent controlling the
+existence of its owned children. Inserting an owned child physically inserts
+new rows and assigns the parent key in the underlying database, deleting a
+parent recursively deletes its owned children, and updating an owning field
+replaces the old owned subtree. An owned child cannot exist without its parent.
+
+Non-owning relationships express links without ownership. Mutations never
+insert or delete the target rows of a non-owning relationship, they only manage
+the link itself, pointing to existing rows. Inserting into a non-owning
+collection creates new links, updating a non-owning field replaces its link
+set, and deleting a referenced record clears any links that point at it. This
+can mean setting, updating or clearing foreign keys on the affected row, the
+one on the other side of the relationship, or managing join table rows.
+
+\subsubsection{Insert}
+
+\mono{insert} adds records to a root or owning collection, or appends links to a
+non-owning collection. It takes exactly one argument.
+
+For an owning target, the argument may be one record or a list of records
+compatible with the target shape, an empty list is a no-op. All non-optional
+fields must be present, while omitted optional fields implicitly become
+\mono{none}. Owning references in the argument are inserted recursively, with
+parent rows inserted first and their keys propagated to child foreign keys.
+Arrays are written to their storage tables in the same manner. Non-owning
+fields can be supplied on inserted records, taking row references in order to
+link existing rows. The non-owning back-reference field on the child struct of
+an owning relationship is assigned automatically, pointing to whatever parent
+owns the record, so supplying it in an insert argument is invalid and rejected.
+
+Inserting into a non-owning collection requires the argument to be a row
+reference or a list of row references, causing new links to be created between
+the existing target rows and the database rows pointed to by the row
+references. Rows to be newly linked, as well as existing links, are
+deduplicated by row identity before applying the operation.
+
+\begin{gqueryblock}
+packages.find(name == "grove").unwrap().releases.insert({
+    version = "0.2.0",
+    channel = ReleaseChannel::Beta,
+    published = @now,
+    downloads = 0,
+    targets = [],
+    dependencies = [],
+    artifacts = [],
+    advisories = [],
+});
+
+advisories.find(id == "2026-12345")?.affected_releases?.insert(
+    &releases[version == "0.2.0"]
+);
+\end{gqueryblock}
+
+\subsubsection{Update}
+
+\mono{update} changes field values on existing rows. It takes exactly one
+record argument, which must carry any subset of the target record's fields. The
+argument expression is evaluated for every target record and the supplied
+fields will then be replaced with the supplied values on the target records.
+
+\mono{prev} is a reserved identifier inside update arguments, referring to the
+pre-update value of the current target row. The argument record expression is
+computed with \mono{prev} bound for every target record to be updated, before
+any writes, this way \mono{prev} and any ordinary storage reads in the argument
+expression observe pre-mutation state.
+
+Supplied owning references and array fields replace their old children and
+entries, which means the old children are deleted before the replacements are
+inserted.
+
+Supplied non-owning reference fields replace their link set, clearing any old
+links or join rows before creating new links. Unlike owning relationships,
+non-owning ones can be updated from either side, with the executor figuring out
+whichever side is holding the foreign key, clearing conflicting links, and
+updating it accordingly.
+
+\begin{gqueryblock}
+packages.releases.flatten() [channel == ReleaseChannel::Beta].update({
+    downloads = prev.downloads + 1,
+});
+
+packages.find(name == "grove").unwrap().update({
+    license = some("MIT"),
+    archived = true,
+});
+
+advisories.find(id == "2026-12345")?.update({
+    affected_releases = [],
+});
+\end{gqueryblock}
+
+\subsubsection{Delete}
+
+\mono{delete} removes its target records.
+
+The mutation target can be a single record or a list of records. The operation
+will delete their underlying database rows as well as all owned children,
+recursively, if any. Deleting a record also clears all other non-owning links
+elsewhere referencing it. This includes clearing foreign keys, and removing any
+matching join-table rows in the case of many-to-many relationships, to avoid
+any dangling references being left behind after deletion.
+
+\mono{delete} always deletes records by their storage provenance, including
+ones accessed through non-owning relationships. To remove only a non-owning
+link from one record to another, use \mono{update} to set the field to
+\mono{[]} or \mono{none}.
+
+\begin{gqueryblock}
+packages.find(name == "grove").unwrap().delete();
+packages.releases.flatten() [published < @now - #3h].delete();
+advisories[id == "2026-12345"].delete();
+\end{gqueryblock}
+
+\subsubsection{Read-only mode}
+
+Execution can be placed in read-only mode. In that mode, queries containing one
+or more mutation statements are rejected before any of the query is evaluated
+or a write transaction is opened with the database backend. The CLI's
+\mono{--readonly} flag enables this mode.
