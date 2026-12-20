@@ -1,0 +1,92 @@
+% !TeX root = ../../main.tex
+
+\subsection{Aggregation}
+\label{sec:query-aggregation}
+
+Reductions collapse a collection into a single value. Some reductions have no
+inherent semantics when the input list is empty, therefore these return an
+optional value so as to keep this scenario distinguishable from a normal
+result. For example, it would be wrong to say the average value in an empty
+list is \mono{0}, or any other value. SQLite returns \mono{NULL} in this
+scenario, whereas Grove represents the result as \mono{?T}, absent if the list
+empty.
+
+\subsubsection{Scalar lists}
+
+These reductions are only defined for \mono{List<T>} where \mono{T} is one of a
+set of scalar types depending on the specific method, because they operate on
+the list elements directly.
+
+\begin{itemize}
+	\item \mono{.sum()} sums numeric or \mono{Duration} values and returns
+	    \mono{?T}.
+	\item \mono{.avg()} averages numeric, \mono{Instant},\footnote{
+          \mono{Instant}s can be averaged by taking the average offsets from
+          the first element, but a point in time does not have inherent
+          addition semantics, therefore \mono{sum()} over \mono{Instant} is not
+          supported.
+	    }
+	    or \mono{Duration} values and returns \mono{?T}. \mono{Int} averages
+	    truncate toward zero without implicit type promotion.\footnote{
+	        SQLite automatically promotes integers to floats when used in an
+	        \mono{AVG(...)} aggregate function.
+	    }
+	\item \mono{.max()} and \mono{.min()} require an element type \mono{T} with
+	    defined value order, and return \mono{?T}. Ordering a \mono{Float}
+	    \mono{NaN} causes the query to abort, even when the schema disables
+	    \mono{float\_checks}.
+\end{itemize}
+
+\begin{gqueryblock}
+[1, 2, 3, 4].sum()                    // some(10)
+[].sum()                              // none
+[2.5, 4.0, -2.2, 5.8]                 // some(2.525)
+[@0000, @2026, @1900, @-10000].max()  // @2026
+["c", "b", "a"].min()                 // some("a")
+\end{gqueryblock}
+
+\subsubsection{Record lists and key expressions}
+
+The reductions in this list work for every \mono{List<T>} without restriction
+on the type \mono{T}. For the ones which take a key expression, it is evaluated
+with the record's fields in scope or \mono{\$} for non-record input lists. See
+\cref{sec:query-collection-operations} for an explanation of the method
+suffixes.
+
+\begin{itemize}
+	\item \mono{.len()} returns the number of elements as an \mono{Int}. It is
+	    the only reduction here that is not optional.
+	\item \mono{.sum\_over(key)} sums the key expression's evaluated values and
+	    returns \mono{?K}. The key expression's type must be summable.
+	\item \mono{.avg\_over(key)} averages the key values and returns \mono{?K}.
+	    The key expression's type must be averageable.
+	\item \mono{.max\_by(key)} and \mono{.min\_by(key)} return the element with
+	    the greatest or smallest ordered computed key.
+\end{itemize}
+
+\begin{gqueryblock}
+releases.len()                              // Int
+packages {
+    name,
+    average_downloads = releases.avg_over(downloads),
+}                   // List<{ name: String, average_downloads: ?Int }>
+["zzz", "bbbbbbb", "1234"].max_by($.len())  // some("bbbbbbb")
+packages.max_by(releases.len())             // ?Package
+[1, 2, 3].max_by($)                         // some(3)
+\end{gqueryblock}
+
+Side-by-side aggregation example with SQL-representable output shape:
+
+\begin{sqlblock}
+SELECT p.name, SUM(r.downloads) AS total_downloads
+FROM packages AS p
+LEFT JOIN releases AS r ON r.package_id = p.id
+GROUP BY p.id, p.name;
+\end{sqlblock}
+
+\begin{gqueryblock}
+packages {
+    name,
+    total_downloads = releases.sum_over(downloads),
+}
+\end{gqueryblock}
