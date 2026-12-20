@@ -68,16 +68,16 @@ some(some((1, 2)))??.1.flatten()              // some(2)
 
 some(some(-3))?.abs()                         // error: abs on ?Int
 some(some(-3))??.abs()                        // some(some(3))
-some(some(-3))???.abs()                       // error: insufficient optional layers
+some(some(-3))???.abs()         // error: insufficient optional layers
 
 some(none as ?Int)??.abs()                    // some(none)
 (none as ?Int)?.abs()                         // none
 \end{gqueryblock}
 
 The optional-chaining operator at depth one is similar in function to the
-optional \mono{.map()}, except that \mono{map} evaluates an arbitrary
-expression, while \mono{?.} can only perform a field, tuple, or method access.
-% TODO: add reference to optional methods section
+optional \mono{.map()} as described in \cref{sec:query-optional-handling},
+except that \mono{map} evaluates an arbitrary expression, while \mono{?.} can
+only perform a field, tuple, or method access.
 
 \subsubsection{Tuple access}
 
