@@ -1,0 +1,115 @@
+% !TeX root = ../../main.tex
+
+\subsection{Collection operations}
+\label{sec:query-collection-operations}
+
+Some list methods have variants with and without a key expression parameter.
+The variant with no argument performs its operation with the list element
+values themselves, whereas the ones with a key argument perform the operation
+based on a derived value. In methods with different variants, the method name
+suffix states which group the method belongs to. Methods ending in
+\mono{\_over} evaluate the key expression parameter and return a value computed
+from those results, as in \mono{sum\_over} and \mono{avg\_over} (see
+\cref{sec:query-aggregation}). Methods ending in \mono{\_by} evaluate the key
+expression but return or operate on the original elements, as in
+\mono{max\_by}, \mono{min\_by}, \mono{group\_by}, \mono{unique\_by}, and
+\mono{sort\_by} (see
+\cref{sec:query-collection-unique-grouping,sec:query-aggregation,sec:query-sorting-pagination}).
+
+\subsubsection{Map}
+
+\mono{.map(expr)} transforms every element of a list using the expression
+passed in. It always binds \mono{\$} to the current element being evaluated,
+even over record lists:
+
+\begin{gqueryblock}
+[1, 2, 3].map($ * 2)              // [2, 4, 6]
+[(5, true), (4, false), (2, true)].map(
+    if $.1 { some($.0) } else { none }
+) // [some(5), none, some(2)]
+\end{gqueryblock}
+
+Should a method with element-wise scope entries be used inside the scope of
+another such method, the inner element is bound as \mono{\$\$}, on a third
+nested method \mono{\$\$\$}, and so on, in order for outer elements to remain
+addressable.
+
+\begin{gqueryblock}
+[[1, 2], [3]].map($.map($$ + $.len()))         // [[3, 4], [4]]
+[[[1, 2]], [[3]]].map($.map($$.map($$$ + 1)))  // [[[2, 3]], [[4]]]
+\end{gqueryblock}
+
+\subsubsection{Uniqueness and grouping}
+\label{sec:query-collection-unique-grouping}
+
+A type's equality property is the same value equality used by the \mono{==}
+operator (see \cref{sec:query-expressions}) and \mono{.contains(value)}.
+\mono{.unique()} retains the first occurrence of each distinct value and
+discards the rest, preserving order. \mono{.unique\_by(key)} retains the first
+element for each distinct key derived using the expression.
+\mono{.is\_unique()} evaluates whether a list's elements are currently unique,
+returning \mono{true} when no two elements are equal, including for an empty or
+single-element list. \mono{.group\_by(key)} partitions a list by a key
+expression, grouping elements with matching keys into nested lists by
+first-seen key order and preserving element order within each group.
+
+\begin{gqueryblock}
+[1, 2, 1, 3].unique()                          // [1, 2, 3]
+[3, 2, 1].is_unique()                          // true
+["hello", "world", "abc"].unique_by($.len())   // ["hello", "abc"]
+packages.unique_by(name)
+releases.group_by(channel)
+[1, 2, 3, 4].group_by($ mod 2)                 // [[1, 3], [2, 4]]
+\end{gqueryblock}
+
+\mono{unique\_by} and \mono{group\_by} use the same element scopes as
+\mono{filter}, binding individual record fields for lists of records, or
+\mono{\$} for each element for non-record lists.
+
+SQL's \mono{DISTINCT} result modifier and \mono{GROUP BY} clause are the
+parallels to these operations. Grove exposes uniqueness and grouping as
+ordinary methods, enabling them to compose with other operations. Its ability
+to represent nested lists also enables a more versatile grouping functionality,
+instead of being usable only through aggregates like in SQL.
+
+\begin{sqlblock}
+SELECT channel, COUNT(*) AS release_count
+FROM releases
+GROUP BY channel;
+\end{sqlblock}
+
+\begin{gqueryblock}
+releases.group_by(channel).map($.len())    // List<Int>
+\end{gqueryblock}
+
+The SQL query collapses each group into one row containing only the key and the
+aggregate. Grove's grouping returns the groups themselves, so the original
+records remain available, or can be collapsed into group sizes like in the
+example through just another list operation.
+
+\subsubsection{Shape utilities}
+
+\begin{itemize}
+	\item \mono{.flatten()} removes exactly one level of list nesting, as
+		introduced with navigation in \cref{sec:query-navigation}. It can be
+		chained to collapse deeper nesting.
+	\item \mono{.compact()} drops \mono{none} values from a \mono{List<?T>},
+		unwraps the rest and returns \mono{List<T>}, preserving order.
+	\item \mono{.transpose()} turns a \mono{List<?T>} into a \mono{?List<T>},
+		yielding \mono{some(list)} only when every element is present. An empty
+		list transposes to \mono{some([])}.
+	\item \mono{.join(sep)} concatenates all elements of a \mono{List<String>}
+		with a separator. An empty list yields an empty string.
+	\item \mono{.extend(other)} appends another list.
+	\item \mono{.contains(value)} tests membership by equality.
+\end{itemize}
+
+\begin{gqueryblock}
+[[1, 2], [3]].flatten()               // [1, 2, 3]
+[some(1), none, some(3)].compact()    // [1, 3]
+[some(1), some(2)].transpose()        // some([1, 2])
+[some(1), none].transpose()           // none
+["a", "b", "c"].join("-")             // "a-b-c"
+[1, 2].extend([3, 4])                 // [1, 2, 3, 4]
+[1, 2, 3].contains(2)                 // true
+\end{gqueryblock}
