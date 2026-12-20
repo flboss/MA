@@ -1,0 +1,115 @@
+% !TeX root = ../../main.tex
+
+\subsection{Sorting and window constraints}
+\label{sec:query-sorting-window}
+
+\subsubsection{Sorting}
+
+Similarly to aggregation, there exist keyed and keyless variants of the sorting
+methods. The keyless sorts are applicable when the list element type has a
+defined order, which includes all scalar types and tuples of ordered elements.
+\mono{.sort()} and \mono{.sort\_asc()} sort in ascending order, and
+\mono{.sort\_desc()} sorts descending. All supported sorts are stable.
+
+\begin{gqueryblock}
+[3, 1, 2].sort()                       // [1, 2, 3]
+["A", "Z", "B"].sort_desc()            // ["Z", "B", "A"]
+\end{gqueryblock}
+
+The keyed sort variants accept one or more key expressions as parameters:
+\mono{.sort\_by(k, ...)}, \mono{.sort\_asc\_by(k, ...)}, or
+\mono{.sort\_desc\_by(k, ...)}. Keys are evaluated scoped over record fields,
+or over \mono{\$} for non-record lists. When multiple keys are supplied, they
+are used left to right as tie-breakers if there was a tie between two elements
+with the previous key expression. The method's default sort direction can be
+overridden for one key using a \mono{asc} or \mono{desc} prefix.
+
+\begin{gqueryblock}
+packages.sort_by(releases.min_by(published).published)
+packages.sort_desc_by(releases.sum_over(downloads), asc name)
+packages.sort_asc_by(archived, name)
+releases.sort_by(channel as String)
+[7, 25, 3, 52, 2, 22].sort_by($ % 4)    // [52, 25, 2, 22, 7, 3]
+[
+  [31, 9, 4],
+  [39, 28],
+  [23, 37],
+  [40, 8, 14]
+]
+  .sort_desc_by($.sum().unwrap_or(0))
+  .map($.sort())
+    // [[28, 39], [8, 14, 40], [23, 37], [4, 9, 31]]
+\end{gqueryblock}
+
+\subsubsection{Windows}
+
+Window methods constrain a list to a contiguous range or to a single element.
+They compose normally with filters, sorts and other methods, and are applied
+sequentially in source order.
+
+\begin{itemize}
+	\item \mono{.skip(n)} discards the first \mono{n} elements;
+	  \mono{.skip\_back(n)} discards the last \mono{n}.
+	\item \mono{.take(n)} retains the first \mono{n} elements and discards the rest;
+	  \mono{.take\_back(n)} discards everything except the last \mono{n}.
+	\item \mono{.first()}, \mono{.last()}, and \mono{.nth(n)} discard everything
+	  except one element and return an optional value. \mono{nth} takes a
+	  zero-based index and supports negative indices, counting from the back.
+	\item \mono{.reverse()} reverses the list.
+\end{itemize}
+
+Negative bounds for \mono{take}, \mono{skip}, \mono{take\_back}, and
+\mono{skip\_back} are invalid and cause the query to abort. When \mono{n} is
+larger than the input list length, the operation is treated as if \mono{n} was
+exactly equal to the list length. The \mono{\_back}-suffixed variants produce
+identical results as reversing the list, applying the standard front variant,
+and reversing again, they return a slice of the original list with the elements
+in their original order.
+
+\begin{gqueryblock}
+let numbers = [1, 2, 3, 4, 5, 6, 7, 8];
+
+numbers.skip(3)           // [4, 5, 6, 7, 8]
+numbers.skip_back(3)      // [1, 2, 3, 4, 5]
+numbers.take(3)           // [1, 2, 3]
+numbers.take_back(3)      // [6, 7, 8]
+numbers.skip(3).take(2)   // [4, 5]
+numbers.take(3).skip(1)   // [2, 3]
+numbers.take(0)           // []
+numbers.take(20)          // [1, 2, 3, 4, 5, 6, 7, 8]
+numbers.skip(20)          // []
+numbers.first()           // some(1)
+numbers.last()            // some(8)
+numbers.nth(2)            // some(3)
+numbers.nth(-1)           // some(8)
+numbers.nth(20)           // none
+numbers.reverse()         // [8, 7, 6, 5, 4, 3, 2, 1]
+\end{gqueryblock}
+
+Any operation after a window constraint sees only the remaining elements,
+with no way to expand the window again and bring back elements that were discarded.
+
+SQL exposes sorting and pagination as fixed clauses applied at the end of a
+query, whereas Grove windows compose as ordinary methods with the other list
+operations, aiming to provide more concise and readable syntax than SQL
+subqueries, especially for backwards constraints composition. Note that to
+ensure correctly reversed ordering when there are tied elements, a unique
+tie-breaking key, such as the row ID, needs to be appended to all \mono{ORDER
+BY} clauses.
+
+\begin{sqlblock}
+SELECT * FROM (
+  SELECT * FROM (
+    SELECT * FROM packages
+    ORDER BY name ASC, _rowid_ ASC
+    LIMIT -1 OFFSET 20  -- skip the first 20 elements
+  )
+  ORDER BY name DESC, _rowid_ DESC
+  LIMIT 10  -- reverse and take the first 10 elements
+)
+ORDER BY name ASC, _rowid_ ASC;  -- reverse for desired output order
+\end{sqlblock}
+
+\begin{gqueryblock}
+packages.sort_by(name).skip(20).take_back(10)
+\end{gqueryblock}
