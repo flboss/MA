@@ -1,0 +1,136 @@
+% !TeX root = ../../main.tex
+
+\subsection{Lexical analysis}
+\label{sec:compilation-lexing}
+
+The query lexer is a lazy scanner over the UTF-8 source string of a query file.
+Instead of tokenizing the entire file up front, tokens are produced on demand
+as the parser requests them. Every token is a \mono{Spanned<TokenKind>},
+pairing the token kind and data with a byte span covering the source characters
+comprising the token. End of input is represented by an \mono{Eof} token.
+
+When issues are encountered, the lexer skips the unrecognized characters or
+malformed literal, resuming with the next token. Errors are collected and
+drained by the parser for later reporting. Some malformed constructs still
+yield a token, such as an unclosed string, which allows the parser to observe
+the rest of the token stream and collect further syntax errors.
+
+\subsubsection{Token scanning}
+
+% TODO: tokenization flow diagram?
+Between each token, the scanner skips whitespace and comments, which may be
+relevant to delimit tokens in certain situations, but they carry no
+significance beyond lexical analysis and are therefore not forwarded to the
+parser. Line comments are initiated by \mono{//} and discard everything until
+the next line break, while block comments are delimited by \mono{/*} and
+\mono{*/}, and may be nested.\footnote{
+	Many older languages like C, for instance, end a block comment at the first
+	closing sequence (\mono{*/}) they encounter, block comments can therefore not
+	be nested. Some newer compilers instead opt to track nesting using a depth
+	counter, allowing nested block comments. This can be useful when including
+	example code snippets inside comments, for example.
+}
+An unclosed block comment produces a diagnostic.
+
+When encountering an ASCII letter or underscore, the lexer expects an
+identifier, continuing with ASCII alphanumeric characters and underscores. When
+the end of the identifier has been reached, the sequence is checked against a
+lookup table of reserved keywords and type names such as \mono{let}, \mono{if},
+\mono{prev}, \mono{Int}, or \mono{List}. If it matches, the emitted token is
+the keyword in question instead of an \mono{Ident}. A reserved keyword, as well
+as a name comprised of non-ascii alphanumeric characters, can still be used as
+an ordinary identifier by enclosing it in backticks, as in \mono{`prev`}. An
+unclosed backtick identifier is invalid and produces an error, while still
+emitting an incomplete identifier so that scanning can continue.
+
+Punctuation and operators are recognized directly from their characters. Based
+on the first character, either a token is directly emitted if there is no
+ambiguity, or pairs such as \mono{==}, \mono{<=}, \mono{!=}, \mono{\&\&}, and
+\mono{||} are disambiguated by peeking at the following character.
+
+\subsubsection{Literal decoding}
+
+Grove's lexer decodes and validates literal values while scanning them, unlike
+some tokenizers which opt to defer this to a later parsing step. The parser
+therefore receives literal tokens whose payloads are already values rather than
+unparsed text. The concrete literal syntax is described in
+\cref{sec:query-values-types}.
+
+When encountering a run of digits, the emitted token carries one of three
+payloads, depending on what further syntactic components are present. An
+integer without a decimal point or exponent becomes an \mono{IntLit(i64)}
+holding a parsed integer. A literal containing a decimal point or exponent
+becomes a \mono{DecLit(Decimal)} holding a decimal number, unless a lowercase
+\mono{f} suffix turns it into a \mono{FloatLit(f64)} holding an parsed
+floating-point number. Integer and decimal overflow are reported as errors, as
+is an unexpected additional decimal point. A decimal with more than 28
+significant digits is rounded to the representable precision and a warning is
+emitted.
+
+String literals have their escape sequences decoded at scan time, including
+hexadecimal and Unicode escapes, which further validates the supplied Unicode
+scalar. Invalid escape sequences and unclosed literals produce errors.
+\mono{Bytes} literals are prefixed with \mono{hex} or \mono{b64} and are
+decoded into a byte vector.
+
+Instant and duration literals start with \mono{@} and \mono{\#}, respectively.
+Their components, ranges, and units are validated and converted into an
+internal format backed by Rust's \mono{chrono} crate while scanning. Fractional
+seconds beyond nanosecond precision are rounded with a warning. The two time
+forms \mono{@now} and \mono{@today} are deliberately not resolved at this
+stage, as depend on the time of query execution, which may differ from time of
+compilation, they are therefore emitted as \mono{Now} and \mono{Today(time)} tokens.
+The latter carries an optional time of day when a concrete clock time was
+appended.
+
+\subsubsection{Context-sensitive tokens}
+
+A few query constructs are recognized as single tokens whose payload records a
+count or whose interpretation depends on the previous token. These rules help offload
+more of the parser's low-level disambiguation and consolidation to the lexer.
+
+A run of question marks becomes one \mono{Question(N)} token carrying its
+length as its depth payload. If the run is immediately followed by a dot,
+\mono{QuestionDot(N)} is emitted instead, representing optional chaining
+through N optional layers. For example, \mono{??.name} begins with a single
+\mono{QuestionDot(2)} token. Consecutive dollar signs are tokenized similarly
+as \mono{Dollar(N)}, representing an element placeholder with depth N.
+
+The fallible cast operator \mono{as?} is lexed as a single \mono{AsQuestion}
+token only when the question mark immediately follows the word \mono{as}
+without whitespace. Consequently \mono{as ?Int} is tokenized as \mono{As}
+followed by \mono{Question(1)} and \mono{Int}, which is an infallible cast to
+an optional type, rather than a fallible cast. The same adjacency rule applies
+to the \mono{hex} and \mono{b64} byte literal prefixes, which are only
+recognized as such when directly followed by the opening quotation mark, being
+interpreted as ordinary identifiers otherwise.
+
+The lexer additionally keeps track of whether the last emitted token was a dot
+or an optional chaining dot, in which case a following run of digits is
+consumed as an integer for tuple access instead of a numeric literal. This
+makes \mono{tuple.2.1} tokenize into an identifier, two dots, and two integers,
+while \mono{2.1} by itself remains a decimal literal. Outside of this context a
+second decimal point in a numeric literal is diagnosed as an unexpected dot.
+
+Token sequences for selected tricky syntax are listed in
+\cref{tab:lexer-tokens}:
+
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{0.95}
+	\begin{tabular}{|l|l|}
+		\hline
+		\textbf{Source}   & \textbf{Token sequence}                              \\
+		\hline
+		\mono{??.name}    & \mono{QuestionDot(2), Ident("name")}                 \\
+		\mono{as? Int}    & \mono{AsQuestion, Int}                               \\
+		\mono{as ?Int}    & \mono{As, Question(1), Int}                          \\
+		\mono{trio.2.1}   & \mono{Ident("trio"), Dot, IntLit(2), Dot, IntLit(1)} \\
+		\mono{\$\$.abs()} & \mono{Dollar(2), Dot, Ident("abs"), LParen, RParen}  \\
+		\mono{hex"00 ff"} & \mono{BytesLit([0, 255])}                            \\
+		\hline
+	\end{tabular}
+	\caption{Tokenizations of selected context-sensitive query syntax.}
+	\label{tab:lexer-tokens}
+\end{table}
