@@ -11,12 +11,12 @@ methods for inspecting, extracting, and transforming optional values.
 
 Grove's optional type \mono{?T} is inspired by existing languages which
 implement algebraic data types for optional values, such as Rust's \mono{Option<T>}:
-\begin{gschemablock}
+\begin{rustblock}
 enum Option<T> {
-  Some(T),
-  None,
+    Some(T),
+    None,
 }
-\end{gschemablock}
+\end{rustblock}
 and Haskell's \mono{Maybe a}:
 \begin{gschemablock}
 data Maybe a
