@@ -14,7 +14,8 @@ static liveness analysis and pushdown planning pass, the compiler plans and
 applies optimizations to data fetching and storage backend interactions. The
 executor then walks and evaluates the typed program directly.
 
-The schema is compiled from its source each time a new database is opened. The
+The stages and their outputs are shown in \cref{fig:compile-pipeline}. The
+schema is compiled from its source each time a new database is opened. The
 query pipeline depends on the identifiers and metadata supplied by the
 validated schema, such as structs, fields, enums, relationships, ownership, and
 roots, it never works directly with physical table or column names. Query
@@ -23,6 +24,13 @@ contains the lexer, the parser, and the type checker. The liveness and pushdown
 analysis exists in \mono{grove-exec}, next to the executor, and produces a
 \mono{PushdownPlan} from a compiled and type-checked \mono{TypedQueryFile} as
 well as the schema.
+
+\begin{figure}[H]
+	\centering
+	\input{figures/compile_pipeline.tikz}
+	\caption{Compilation steps of a Grove query.}
+	\label{fig:compile-pipeline}
+\end{figure}
 
 The lexer first tokenizes the query source and the parser turns it into a
 \mono{QueryFile}. The resulting tree is purely syntactic, its nodes carry spans

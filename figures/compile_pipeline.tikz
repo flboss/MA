@@ -1,0 +1,35 @@
+\begin{tikzpicture}[
+		artifact/.style={draw=black!70, rounded corners=2pt, minimum height=0.72cm, inner sep=5pt, font=\ttfamily\small, align=center},
+		source/.style={draw=black!65, sharp corners, fill=yellow700!10, minimum height=0.72cm, inner sep=5pt, font=\ttfamily\small, align=center},
+		query/.style={artifact, fill=teal700!10},
+		schema/.style={artifact, fill=indigo500!10},
+		plan/.style={artifact, fill=violet500!12},
+		execution/.style={artifact, dashed, draw=black!45, text=black!65, fill=black!3},
+		phase/.style={font=\scriptsize, text=black!65, align=center},
+		arrow/.style={-{Stealth[length=2mm]}, draw=black!65},
+		schemaarrow/.style={-{Stealth[length=2mm]}, draw=indigo500!70, dashed},
+	]
+	\node[source] (qsrc) at (0,0) {query source};
+	\node[query, below=0.8cm of qsrc] (tokens) {Tokens};
+	\node[query, below=0.8cm of tokens] (qfile) {QueryFile};
+	\node[query, below=0.8cm of qfile] (tfile) {TypedQueryFile};
+
+	\draw[arrow] (qsrc) -- node[phase, right=5pt] {lexer} (tokens);
+	\draw[arrow] (tokens) -- node[phase, right=5pt] {parser} (qfile);
+	\draw[arrow] (qfile) -- node[phase, right=5pt] (typecheck) {type check} (tfile);
+
+	\coordinate (typecheckmid) at ($(qfile.south)!0.5!(tfile.north)$);
+	\node[schema] (validated) at (-5.5,-3.8) {ValidatedSchema};
+	\node[source, above=0.9cm of validated] (ssrc) {schema source};
+	\draw[arrow] (ssrc) -- node[phase, right=5pt] {parse,\\validate} (validated);
+	\draw[schemaarrow] (validated.east) -- (typecheckmid);
+
+	\node[plan, below=1.0cm of tfile] (plan) {PushdownPlan};
+	\draw[arrow] (tfile) -- node[phase, right=5pt] {liveness,\\pushdown} (plan);
+	\coordinate (planmid) at ($(tfile.south)!0.5!(plan.north)$);
+	\draw[schemaarrow] (validated.south) |- (planmid);
+
+	\node[execution, right=2.3cm of plan] (exec) {executor};
+	\draw[arrow] (plan) -- (exec);
+	\draw[arrow] (tfile.east) -| (exec.north);
+\end{tikzpicture}
