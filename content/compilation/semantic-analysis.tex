@@ -299,3 +299,49 @@ matching infallible conversion from source to target type is found, a typed
 cast node is emitted with the resolved \mono{CastKind}. The cast operation only
 reaches the executor if it performs a runtime conversion.
 
+\subsubsection{Mutations validation}
+\label{sec:mutation-type-checking}
+
+Every typed expression carries a \mono{TargetProvenance}, a conservative static
+summary of whether it is traceable to stored rows and whether it identifies a
+specific mutable collection in the underlying database. This static summary is
+distinct from the hidden row and collection origins that the executor attaches
+to values at runtime. Semantic analysis uses the static summary to decide
+whether an expression is eligible as a mutation target or for conversion into a
+row reference using the \mono{\&} operator, whereas the runtime origin
+annotations later identify the concrete rows and collections during execution,
+facilitating the actual operations involving that data.
+
+Root identifiers begin with both row and collection provenance. Navigating a
+relationship field likewise yields traceable rows and identifies the
+relationship's collection. Element-preserving operations like \mono{some(...)}
+and methods such as \mono{filter}, \mono{group\_by}, sorting, windows,
+\mono{reverse}, \mono{unique}, \mono{compact}, \mono{transpose}, and optional
+\mono{unwrap} or \mono{flatten} preserve their input's provenance. Selection
+methods such as \mono{first}, \mono{nth}, \mono{last}, \mono{find}, reductions
+with \mono{max} or \mono{min}, and list \mono{flatten} or \mono{extend} retain
+row traceability but discard collection identity. \mono{unwrap\_or} and
+\mono{if}-conditionals are branching operations, which merge the provenance of
+their branches, preserving it only when both indicate matching origins.
+Expressions constructing new values, projecting fields, \mono{map}, general
+reductions, operators, casts, and \mono{let} bindings produce values without
+storage provenance, regardless of their input. For example, a filtered root
+still identifies that root as an insert target, while a value such as
+\mono{packages.releases.flatten()} still consists of traced rows but no longer
+identifies a single collection.
+
+Mutation statement validation enforces that an \mono{update} or \mono{delete}
+target must be a schema record or a list of schema records with row provenance,
+as they operate on the rows themselves, while an \mono{insert} target must be a
+list of schema records with collection provenance.
+
+As part of the argument of \mono{update} and \mono{insert} is the only place
+where the type checker allows row reference construction using \mono{\&}. For
+\mono{update}, an additional scope is pushed, defining \mono{prev} as the
+target's schema record before inferring the argument, similarly to ordinary
+scoped methods like \mono{map}. The argument, which must be a constructed
+record, has its supplied fields validated against the target struct, with
+owning reference fields validated recursively against their target structs and
+non-owning reference fields accepting row references of the expected shape and
+target struct. For insertion into a non-owning collection, the argument must
+itself be a row reference or a list of row references.
