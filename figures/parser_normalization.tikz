@@ -19,7 +19,7 @@
 		\parsertok{r1b}{r1a.east}{[}{LBracket}
 		\parsertok{r1c}{r1b.east}{cond}{Ident}
 		\parsertok{r1d}{r1c.east}{]}{RBracket}
-		\node[ast] at (5.3,-0.18) {Method \{ name: "filter",\\~~~~~~~~~args: [cond] \}};
+		\node[ast] at (5.3,-0.18) {Expr::Method \{ name: "filter",\\~~~~~~~~~~~~~~~args: [cond] \}};
 	\end{scope}
 
 	% base??.field
@@ -30,7 +30,7 @@
 		\parsertok{r2a}{r2s}{base}{Ident}
 		\parsertok{r2b}{r2a.east}{??.}{QuestionDot(2)}
 		\parsertok{r2c}{r2b.east}{field}{Ident}
-		\node[ast] at (5.3,-0.18) {Field \{ name: "field",\\~~~~~~~~opt\_depth: 2 \}};
+		\node[ast] at (5.3,-0.18) {Expr::Field \{ name: "field",\\~~~~~~~~~~~~~~opt\_depth: 2 \}};
 	\end{scope}
 
 	% $$
@@ -39,7 +39,7 @@
 		\draw[divider] (5.15,-0.05) -- (5.15,-1.80);
 		\coordinate (r3s) at (0.65,-0.36);
 		\parsertok{r3a}{r3s}{\$\$}{Dollar(2)}
-		\node[ast] at (5.3,-0.18) {Ident("\$\$")};
+		\node[ast] at (5.3,-0.18) {Expr::Ident("\$\$")};
 	\end{scope}
 
 	% base as? T
@@ -50,7 +50,7 @@
 		\parsertok{r4a}{r4s}{base}{Ident}
 		\parsertok[0.225cm]{r4b}{r4a.east}{as?}{AsQuestion}
 		\parsertok[0.225cm]{r4c}{r4b.east}{T}{Ident}
-		\node[ast] at (5.3,-0.18) {Cast \{ ty: T, fallible: true \}};
+		\node[ast] at (5.3,-0.18) {Expr::Cast \{ ty: T, fallible: true \}};
 	\end{scope}
 
 	% base { a, ... }
@@ -64,7 +64,7 @@
 		\parsertok{r5d}{r5c.east}{,}{Comma}
 		\parsertok[0.225cm]{r5e}{r5d.east}{...}{TripleDot}
 		\parsertok[0.225cm]{r5f}{r5e.east}{\}}{RBrace}
-		\node[ast] at (5.3,-0.18) {Projection \{ items: [a],\\~~~~~~~~~~~~~spread: Some(index) \}};
+		\node[ast] at (5.3,-0.18) {Expr::Projection \{ items: [a],\\~~~~~~~~~~~~~~~spread: Some(index) \}};
 	\end{scope}
 
 	% base.update({...});
@@ -98,6 +98,6 @@
 		\parsertok[0.225cm]{r7g}{r7f.east}{\{}{LBrace}
 		\parsertok[0.225cm]{r7h}{r7g.east}{b}{Ident}
 		\parsertok[0.225cm]{r7i}{r7h.east}{\}}{RBrace}
-		\node[ast] at (5.3,-0.18) {If \{ arms: [(c, a)],\\~~~~~default: b \}};
+		\node[ast] at (5.3,-0.18) {Expr::If \{ arms: [(c, a)],\\~~~~~~~~~~~default: b \}};
 	\end{scope}
 \end{tikzpicture}
