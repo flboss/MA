@@ -25,7 +25,7 @@ placeholders somewhere in the expression tree.
 
 \subsubsection{The typed program}
 
-The checker's output is a \mono{TypedQueryFile}, holding a list of
+The type checker's output is a \mono{TypedQueryFile}, holding a list of
 \mono{TypedStatement}s and an optional final result expression. The statement
 kinds correspond to the parser's statement categories, comprised of mutations,
 \mono{let} bindings, and expression statements, including discarded ones.
@@ -33,7 +33,7 @@ Expressions are recursive \mono{TypedExpr} values which pair the resolved
 expression kind with its type, its static provenance,\footnote{
   During semantic analysis, data flow is traced from roots and relationship
   traversals, determining for every tree node with a record type, whether the
-  records are tracable to database rows, and the surrounding collection's
+  records are traceable to database rows, and the surrounding collection's
   storage origin, if present.
 }
 its source span, and a unique node identifier:
