@@ -1,0 +1,139 @@
+% !TeX root = ../../main.tex
+
+\subsection{Syntactic analysis}
+\label{sec:compilation-parser}
+
+The parser consumes the token stream produced by the lexer and builds an
+untyped syntax tree from it. It takes the approach of a recursive-descent
+parser, whose primary logic consists of one function per syntactic construct,
+meaning grammar rules correspond directly to control flow in the parser, for
+the most part. Like tokenization, it performs a purely syntactic process,
+arranging tokens into a tree, carrying along source spans, and performing a few
+local normalizations, without resolving names against the schema, validating
+types, checking method signatures, or otherwise analyzing a program's semantic
+structure. Those validation steps are performed in a further semantic analysis
+pass by the type checker.
+
+Advancing to the next token requests it from the lexer and drains any lexer
+diagnostics encountered while scanning it into the parser's list. Lookahead
+beyond the current token is needed only once, when a projection item starts
+with an identifier and the parser must decide whether it is an alias
+(\mono{name = expression}) or an ordinary field path. All other parsing
+decisions are made from the current token alone.
+
+\subsubsection{Expression parser}
+
+Expressions are parsed in layers mirroring the precedence hierarchy. Binary
+operators use precedence climbing, where the parser tracks a minimum
+precedence, consumes operators at or above that level, and recursively parses
+the right operand with a higher minimum to build a tree that follows the
+precedence hierarchy. Recursing with an increasing precedence this way makes
+operators at the same level left-associative, while ones of lower precedence
+are left for an enclosing call. The resulting tree shape therefore encodes both
+precedence and associativity directly.
+
+Below binary operators, unary parsing recognises the prefix operators \mono{-},
+\mono{!}, and the row-reference operator \mono{\&}. Postfix parsing starts with
+a primary expression and repeatedly wraps it in another node as long as a
+postfix form follows. This loop handles field navigation, optional field
+navigation, tuple access, method calls, bracket filters, projections, and
+cast annotations. Postfix operators and casts therefore bind tighter than
+unary and binary operators, while repeated postfix operations build a
+left-associative chain. Optional chaining markers carry their depth into the
+resulting field, tuple access, or method node as an integer.
+
+Primary expressions fill the leaves of the parsed syntax tree, covering literal
+tokens, identifiers, enum variants, arrays, tuples and grouped expressions,
+struct literals, \mono{some(...)}, numeric type constants, and conditionals.
+Type expressions appearing after a cast are parsed separately into a type
+syntax tree as described in \cref{sec:query-casts}. Parentheses used only for
+grouping are dropped from the syntax tree, as the tree itself expresses their
+grouping function.
+
+% TODO: simplified recursive descent parser
+
+\subsubsection{Statements and syntactic normalization}
+
+At the top level, the parser reads statements until the end of input. A
+\mono{let} statement consists of a name and an expression, and requires a
+trailing semicolon. Any other statement is initially parsed as an expression.
+If a semicolon follows, the parser checks whether the outermost node is a
+method call named \mono{insert}, \mono{update}, or \mono{delete}. If so, the
+call is reclassified into a mutation statement. An expression without a
+semicolon is accepted only as the final output expression, and a mutation in
+that position is rejected for missing its semicolon.
+
+Several constructs are normalized into a smaller set of syntax nodes during
+parsing, so later phases do not need to handle them separately:
+
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\renewcommand{\arraystretch}{0.95}
+	\begin{tabular}{|l|l|}
+		\hline
+		\textbf{Source string}       & \textbf{Syntax tree representation (simplified)}        \\
+		\hline
+		\mono{base[cond]}            & \mono{Method \{ name: "filter", args: [cond] \}}        \\
+		\mono{base??.field}          & \mono{Field \{ name: "field", opt\_depth: 2 \}}         \\
+		\mono{\$\$}                  & \mono{Ident("\$\$")}                                    \\
+		\mono{base as? T}            & \mono{Cast \{ ty: T, fallible: true \}}                 \\
+		\mono{base \{ a, ... \}}     & \mono{Projection \{ items: [a], spread: Some(index) \}} \\
+		\mono{base.update(\{...\});} & \mono{Statement::Mutation(Update \{ base, arg \})}      \\
+		\hline
+	\end{tabular}
+	\caption{Selected syntax tree forms produced by parser normalization.}
+	\label{tab:parser-normalization}
+\end{table}
+
+The bracket filter is the clearest example of this normalization, where the
+parser constructs an ordinary method call node named \mono{filter}, with the
+condition as its single argument. The type checker and executor therefore
+handle filtering through the same method machinery as an explicitly written
+\mono{.filter(...)} call instead of a dedicated node kind.
+
+Projection items without an alias are restricted syntactically to a pure path
+of identifiers and field accesses, so that the implied identifier can be
+derived from the final navigated field. If the projection entry involves any
+other operations, the parser requires an explicit alias.
+
+\subsubsection{The untyped syntax tree}
+
+The parser's output is a \mono{QueryFile} holding a list of \mono{Statement}s,
+the last of which forms the query's output if it is an expression. Statements
+distinguish mutations, \mono{let} bindings, and expression statements, where
+expressions are recursive \mono{Expr} enum trees covering all source
+constructs. At this stage, all nodes carry source spans, and literals appear as
+decoded values, but field names, enum and variant names, and method names are
+still plain strings with no types, existence checks, or schema resolution.
+
+Some validity checks already belong to the parser because they follow directly
+from the syntax or from local structure. These include missing or mismatched
+delimiters, empty statements, duplicate fields in a record type, duplicate
+projection spreads, mutations in an improper syntactic position or written
+without a semicolon, and unaliased complex projection items. Everything
+requiring the schema or the type system is part of the following semantic
+analysis pass, which walks and annotates the untyped syntax tree.
+
+\subsubsection{Error recovery}
+
+Just like the lexer, the parser is designed to continue after an error long
+enough to report further problems in the same run, while discarding the result.
+Its primary recovery mechanism is synchronization: on a failed construct it
+skips tokens until one from a small set of recovery points is reached, or until
+a statement-ending semicolon or end of input. Statement-level failures simply
+synchronize to the next semicolon and continue with the following statement,
+while method argument lists, arrays, tuples, and projection bodies recover per
+element by skipping to the next comma or closing delimiter, allowing an invalid
+element to be discarded while later elements are still parsed. For example, an
+empty argument in a method call reports a missing expression, resuming parsing
+at the following comma. Other constructs, such as conditionals, struct
+literals, and type expressions, delegate to their enclosing construct on
+failure instead of recovering internally.
+
+The parser also records whether each error occurred at the end of the input or
+at another token, treating syntax errors indicating incomplete syntactic
+constructs, as well as incomplete lexical constructs reported by the lexer, as
+end-of-input errors, allowing the interactive parse entry point to distinguish
+an incomplete query that may become valid after more input from an invalid
+query, as described in \cref{sec:compilation-diagnostics}.

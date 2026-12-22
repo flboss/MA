@@ -1,7 +1,7 @@
 % !TeX root = ../../main.tex
 
 \subsection{Lexical analysis}
-\label{sec:compilation-lexing}
+\label{sec:compilation-lexer}
 
 The query lexer is a lazy scanner over the UTF-8 source string of a query file.
 Instead of tokenizing the entire file up front, tokens are produced on demand
@@ -17,7 +17,7 @@ the rest of the token stream and collect further syntax errors.
 
 \subsubsection{Token scanning}
 
-% TODO: tokenization flow diagram?
+% TODO: tokenization flow diagram?; simplified lexer struct?
 Between each token, the scanner skips whitespace and comments, which may be
 relevant to delimit tokens in certain situations, but they carry no
 significance beyond lexical analysis and are therefore not forwarded to the
