@@ -50,7 +50,57 @@ syntax tree as described in \cref{sec:query-casts}. Parentheses used only for
 grouping are dropped from the syntax tree, as the tree itself expresses their
 grouping function.
 
-% TODO: simplified recursive descent parser
+The following heavily simplified sketch illustrates this layered expression
+parser. Each function calls the next tighter-binding layer, with the binary
+layer using a precedence-climbing loop, and unary and postfix forms recursing
+on themselves, while diagnostics, spans, and most construct-specific details
+are omitted:
+
+\begin{rustblock}
+impl Parser {
+    fn parse_expression(&mut self) -> Expr {
+        self.parse_binary(0)
+    }
+
+    fn parse_binary(&mut self, min_prec: u8) -> Expr {
+        let mut lhs = self.parse_unary();
+        while let Some(prec) = self.binary_precedence()
+            && prec >= min_prec
+        {
+            let op = self.bump();
+            let rhs = self.parse_binary(prec + 1);
+            lhs = Expr::Binary { op, lhs, rhs };
+        }
+        lhs
+    }
+
+    fn parse_unary(&mut self) -> Expr {
+        if let Some(op) = self.unary_operator() {
+            self.bump();
+            Expr::Unary { op, expr: self.parse_unary() }
+        } else {
+            self.parse_postfix()
+        }
+    }
+
+    fn parse_postfix(&mut self) -> Expr {
+        let mut expr = self.parse_primary();
+        while let Some(op) = self.postfix_operator() {
+            expr = self.parse_postfix_operation(expr, op);
+        }
+        expr
+    }
+
+    fn parse_primary(&mut self) -> Expr {
+        match self.bump() {
+            Token::Literal(value) => Expr::Literal(value),
+            Token::Ident(name) => Expr::Ident(name),
+            Token::LParen => self.parse_parenthesized(),
+            _ => Expr::Error,
+        }
+    }
+}
+\end{rustblock}
 
 \subsubsection{Statements and syntactic normalization}
 
