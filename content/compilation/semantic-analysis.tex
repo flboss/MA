@@ -1,0 +1,301 @@
+% !TeX root = ../../main.tex
+
+\subsection{Semantic analysis}
+\label{sec:compilation-semantic-analysis}
+
+Semantic analysis is performed by the query type checker, which receives the
+untyped syntax tree structure produced by the parser, together with the
+\mono{ValidatedSchema}, and produces typed syntax trees in a
+\mono{TypedQueryFile}, which is largely comparable to its untyped counterpart,
+but in which names have been resolved, types have been inferred and checked,
+and operations have been attached to concrete internal identifiers. In
+addition, the checker computes a static provenance summary used to ensure
+mutation targets and row references are valid. If any error-severity diagnostic
+is emitted, no typed output is returned.
+
+Grove has no user-defined polymorphism or generic types, and every source
+construct has a concrete typing rule, therefore the type checker architecture
+can be comparatively simple. There is no general unification engine, only local
+inference with placeholder types that are filled when compatible information is
+found from the surrounding context. This means checking is predictable and the
+typed tree is directly suitable for execution and later analysis. Input is
+considered ambiguous if, after performing type inference, there are still
+placeholders somewhere in the expression tree.
+% TODO: footnote general unification
+
+\subsubsection{The typed program}
+
+The checker's output is a \mono{TypedQueryFile}, holding a list of
+\mono{TypedStatement}s and an optional final result expression. The statement
+kinds correspond to the parser's statement categories, comprised of mutations,
+\mono{let} bindings, and expression statements, including discarded ones.
+Expressions are recursive \mono{TypedExpr} values which pair the resolved
+expression kind with its type, its static provenance,\footnote{
+  During semantic analysis, data flow is traced from roots and relationship
+  traversals, determining for every tree node with a record type, whether the
+  records are tracable to database rows, and the surrounding collection's
+  storage origin, if present.
+}
+its source span, and a unique node identifier:
+
+\begin{rustblock}
+pub struct TypedExpr {
+    pub kind: TypedExprKind,
+    pub ty: QueryType,
+    pub provenance: TargetProvenance,
+    pub span: Span,
+    pub id: NodeId,
+}
+
+pub enum TypedExprKind {
+    Literal { /* ... */ }
+    Method { base: Box<TypedExpr>, /* ... */ }
+    Binary { lhs: Box<TypedExpr>, rhs: Box<TypedExpr>, /* ... */ }
+    Cast { expr: Box<TypedExpr>, /* ... */ }
+    // ...
+}
+\end{rustblock}
+
+Unlike parser nodes, typed nodes contain no unresolved names. All identifiers
+carry resolved bindings, specifying what kind of target they are referencing
+and the lexical depth at which it was found; method calls are identified by a
+\mono{MethodId}, which indexes an internal method registry; casts carry a
+resolved \mono{CastKind}, corresponding to a specific type conversion; enum
+variants specify the schema's enum id and variant index; individual unnamed
+items in projections have been assigned derived names, with spread entries
+expanded into explicit projected fields. The unique node identifier is assigned
+by the checker in sequence, to be used by later analyses for attaching fetch
+constraints and evaluation overrides to those identifiers.
+
+Every expression has a resolved \mono{QueryType}, identifying what type of
+value it produces, which can be any valid type, or the placeholder
+\mono{Unknown}. The presence of \mono{Unknown} originates from the language's
+two ambiguous constructs: \mono{none} has type \mono{?Unknown}, and the empty
+list \mono{[]} has type \mono{List<Unknown>}. Such types are placeholders to be
+refined by context, not ordinary types that may remain in a final checked
+result.
+
+\subsubsection{Type inference}
+
+The type checker maintains a stack of scopes forming the resolution environment
+while walking the expression trees. Each scope contains mappings from names to
+a type and additional metadata about the expression it is referring to. The
+base scope is initially seeded with the schema roots as lists of schema
+records. During traversal, \mono{let} statements bind their names in the
+current scope, while scoped constructs, such as certain methods and
+projections, push a new temporary scope and bind either record fields or an
+element identifier (\mono{\$}). These scopes are popped again after the
+construct that pushed them and any inner content has been checked. Resolved
+identifiers are classified as roots, schema fields, projected fields,
+\mono{prev}, list elements, or \mono{let} bindings, in order for later stages
+to be able to interpret them without string comparison.
+
+This scope layout mirrors the executor's environment. Name resolution yields
+both the binding entry and the number of scopes skipped to reach it, which the
+typed identifier stores as its depth in order for the executor to find the same
+binding without maintaining a stack of scopes and looking up names again.
+
+Expression type inference is performed bottom-up, by a function recursively
+traversing the untyped syntax tree, first recursing and inferring the children
+for each node, then constructing the typed syntax node with its result type,
+thereby building the typed syntax tree. In this traversal, the nodes to be
+resolved and checked first are the leaf nodes, followed by their parents, based
+on the data from their already-resolved children. Leaf node kinds are one of:
+
+\begin{itemize}
+  \item Literals, which map directly to their scalar types.
+  \item Enum constructors, which are resolved against the schema.
+  \item Identifiers, being looked up in the scope stack.
+\end{itemize}
+
+Other kinds of nodes are recursively composed of one or more children, whose
+types relate to their parent and siblings according to specific rules, which
+drive inference, like with these examples:
+
+\begin{itemize}
+  \item A field access peels the requested number of optional layers from its
+      base type, first stripping a list wrapper if present, failing if the base
+      does not have the requested depth. After applying the field access
+      operation, optional layers that were peeled, as well as the list wrapper
+      if applicable, are wrapped around the result again.
+  \item Tuple access verifies that the base is a tuple and that the index is in
+      range.
+  \item Arrays infer their elements' types and unify them left to right to form
+      the list element type, erroring when unable to unify the individual
+      element types.
+  \item \mono{if}-conditionals require a \mono{Bool} condition and unify all
+      branch and default types.
+  \item \mono{some(...)} simply wraps its operand type in an optional.
+  \item Projection inference requires a compatible base type and pushes its
+      record's fields into scope before inferring the items. After the explicit
+      items are inferred, if a spread is present, every base field whose name
+      is not already present is inserted at the position recorded by the
+      parser.
+\end{itemize}
+
+Record fields keep their order for display and spread expansion, while type
+comparison matches fields by name.
+
+Inference data flows in both directions during this process. Ambiguous types
+are handled using in-place compatibility rather than by generic type variables.
+The compatibility function recursively walks two types and fills an
+\mono{Unknown} side with the other side, including inside optional, list,
+tuple, and record components. This way, during a compatibility comparison, a
+node can both resolve its own ambiguities from all its children's types, as
+well as propagate additional information obtained through parent shape
+requirements or siblings' inferred types, to extend and resolve a previously
+ambiguous component (\mono{Unknown}) in one of its children's types:
+
+\begin{rustblock}
+pub(super) fn types_compatible(
+    a: &mut QueryType,
+    b: &mut QueryType,
+    schema: &ValidatedSchema,
+) -> bool {
+    match (a, b) {
+        (QueryType::Unknown, QueryType::Unknown) => true,
+        (a @ QueryType::Unknown, b) => {
+            *a = b.clone();
+            types_compatible(a, b, schema)
+        }
+        (a, b @ QueryType::Unknown) => {
+            *b = a.clone();
+            types_compatible(a, b, schema)
+        }
+        (QueryType::Optional(a), QueryType::Optional(b)) => types_compatible(a, b, schema),
+        (QueryType::List(a), QueryType::List(b)) => types_compatible(a, b, schema),
+        (QueryType::Scalar(a), QueryType::Scalar(b)) => a == b,
+        (QueryType::Enum(a), QueryType::Enum(b)) => a == b,
+        (QueryType::Tuple(a), QueryType::Tuple(b)) => {
+            a.len() == b.len()
+                && a.iter_mut()
+                    .zip(b.iter_mut())
+                    .all(|(a, b)| types_compatible(a, b, schema))
+        }
+        (QueryType::Record(a), QueryType::Record(b)) => record_fields_match(a, b, schema),
+        (a, b) => a == b,
+    }
+}
+\end{rustblock}
+
+After the final result expression is inferred, a separate checking pass is run
+on it, which unifies the expression's type with its expected type, propagating
+it into all branches, rejecting any remaining \mono{Unknown} as an ambiguous
+type requiring additional type information.\footnote{
+  A simple example of this is a query of an empty list \mono{[]}, by itself,
+  whose element type cannot be inferred without additional context. One way of
+  supplying this information is a compatible type annotation using \mono{as},
+  described in \cref{sec:query-casts}.
+}
+
+Statements are checked in source order. Each failed statement contributes a
+diagnostic, with checking continuing at the following statements, while
+inference inside a statement aborts at the first error. This is because
+inferring the type of one node often involves knowledge of its surrounding
+nodes, making it harder and less useful to isolate into recoverable segments.
+
+\subsubsection{Resolution of operators}
+
+Typing rules for unary and binary operations are applied centrally, with their
+syntax nodes checking operators by matching their operand types directly, in
+order to determine whether the combination is valid, as well as the operation's
+result type.
+\begin{itemize}
+  \item Logical operators require both operands to be \mono{Bool} values.
+  \item Equality and inequality require compatible operand types, and ordering
+      operators additionally require the type to have a defined order, which
+      covers all scalar types and tuples of ordered types, but not enums,
+      optionals, records, or lists.
+  \item Membership \mono{in} requires a non-empty tuple on the right and
+      accepts a left operand compatible with any element of that tuple.
+  \item Arithmetic matches pairs of scalars according to the table in
+      \cref{tab:arithmetic-types} to determine validity.
+  \item Unary negation accepts numeric types and \mono{Duration}, and logical
+      negation accepts \mono{Bool}.
+\end{itemize}
+
+\subsubsection{Resolution of methods}
+
+Methods are resolved through a central static registry of definitions, each of which
+describes the method it represents using a uniquely identifying internal \mono{MethodId}, its valid source names, accepted
+receiver (base) shapes, arity and argument type rules, scope behavior, and return type rule:
+
+\begin{rustblock}
+pub struct MethodDef {
+    pub(crate) id: MethodId,
+    pub(crate) names: &'static [&'static str],
+    pub(crate) receiver: ReceiverSpec,
+    pub(crate) args: ArgSpec,
+    pub(crate) scope: ScopeSpec,
+    pub(crate) returns: ReturnSpec,
+}
+\end{rustblock}
+
+Some methods have aliases, which share a definition and therefore a method
+identifier, as they are ultimately the same method, for example, \mono{sort}
+and \mono{sort\_asc} both resolve to the same ascending sort method. Resolution
+searches the registry for the first definition whose names include the called
+method and whose receiver specification accepts the receiver type. The specific
+alias used is kept in the typed syntax node only for diagnostics, while
+everything else during execution discriminates based on the internal
+\mono{MethodId}. An overloaded name such as \mono{len} thus resolves to
+distinct method definitions based on the base type for strings, bytes, and
+lists, so does \mono{contains}.
+
+A registry like this unties a method's metadata from its implementation,
+allowing for easy addition and modification of methods in one place without the
+risk of desync across different components. Additionally, the type checker can
+access the same method metadata for its purposes as the executor utilizes for
+method dispatch, without being connected to its implementation.
+
+Receiver specifications encode accepted shapes with the ability to describe
+more complex requirements than just single types, they can, for instance,
+require specific generic shapes such as any optional of another optional, any
+list, any list of a specific scalar, accept a scalar of a single given type, or
+differentiate based on properties like summability or having a defined order.
+
+A method's arguments are specified one of two ways. Either by a static sequence
+of arguments with a fixed count and specific shapes derived from the receiver
+type, such as its inner element type. Methods can instead be specified as
+accepting a fixed or minimum number arguments, each with a specific constraint
+function, against which every passed argument type is checked to enforce the
+method's requirements.
+
+Every method specifies whether it requires a scope containing the current
+element or fields to be pushed during argument evaluation, which is also
+relevant at compile time for identifier resolution during type inference of the
+argument expressions. This is how collection methods expose record fields or
+\mono{\$} without special cases in expression inference.
+
+Return specifications describe the shape of the return value, which can be
+derived from either the base type or the first argument's type, or simply an
+independent constant. For example, \mono{.first()} returns the receiver's inner
+(element) type, wrapped in an optional, whereas \mono{.len()} always returns an
+integer.
+
+% TODO: add method definitions registry with illustrative examples
+
+\subsubsection{Resolution of casts}
+
+Similarly to methods, casts are resolved centrally through a list of valid
+concrete conversion kinds. A type expression after \mono{as} is first resolved
+into a \mono{QueryType}, where resolution then distinguishes two modes.
+
+A fallible cast \mono{as?} requires a concrete source type, which is looked up
+in the fallible table together with the specified target type, producing a
+typed cast node if a valid fallible conversion exists, whose result is the
+optional target type, where failure at runtime yields \mono{none}.
+
+For an infallible cast \mono{as}, it is first checked whether the source type
+still contains unknown components, in which case the operation is considered a
+type annotation (see \cref{sec:query-casts}), supplying extra information about
+the source type. The specified type expression becomes the new type of the
+source expression, provided the existing knowledge about it is unifiable and
+does not disagree. The \mono{as} cast is thereby consumed as extra information
+for semantic analysis and does not perform an operation at runtime, therefore
+no typed node is emitted for it. If the source expression type is known and the
+target type is distinct from it, the infallible casts table is consulted. If a
+matching infallible conversion from source to target type is found, a typed
+cast node is emitted with the resolved \mono{CastKind}. The cast operation only
+reaches the executor if it performs a runtime conversion.
+
