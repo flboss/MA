@@ -116,25 +116,12 @@ that position is rejected for missing its semicolon.
 Several constructs are normalized into a smaller set of syntax nodes during
 parsing, so later phases do not need to handle them separately:
 
-\begin{table}[H]
+\begin{figure}[H]
 	\centering
-	\footnotesize
-	\renewcommand{\arraystretch}{0.95}
-	\begin{tabular}{|l|l|}
-		\hline
-		\textbf{Source string}       & \textbf{Syntax tree representation (simplified)}        \\
-		\hline
-		\mono{base[cond]}            & \mono{Method \{ name: "filter", args: [cond] \}}        \\
-		\mono{base??.field}          & \mono{Field \{ name: "field", opt\_depth: 2 \}}         \\
-		\mono{\$\$}                  & \mono{Ident("\$\$")}                                    \\
-		\mono{base as? T}            & \mono{Cast \{ ty: T, fallible: true \}}                 \\
-		\mono{base \{ a, ... \}}     & \mono{Projection \{ items: [a], spread: Some(index) \}} \\
-		\mono{base.update(\{...\});} & \mono{Statement::Mutation(Update \{ base, arg \})}      \\
-		\hline
-	\end{tabular}
-	\caption{Selected syntax tree forms produced by parser normalization.}
-	\label{tab:parser-normalization}
-\end{table}
+	\input{figures/parser_normalization.tikz}
+	\caption{Selected tokenizations and (simplified) syntax tree forms.}
+	\label{fig:parser-normalization}
+\end{figure}
 
 The bracket filter is the clearest example of this normalization, where the
 parser constructs an ordinary method call node named \mono{filter}, with the

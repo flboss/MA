@@ -1,0 +1,103 @@
+\begin{tikzpicture}[
+		src/.style={inner sep=0pt, font=\ttfamily\footnotesize, anchor=west, text=teal700},
+		tok/.style={inner sep=0pt, font=\ttfamily\scriptsize, anchor=east, rotate=60, text=black!70},
+		ast/.style={inner sep=0pt, font=\ttfamily\footnotesize, anchor=north west, align=left, text=black!85},
+		rowbg/.style={draw=teal700!25, fill=teal700!5, rounded corners=2pt},
+		divider/.style={draw=teal700!25},
+	]
+	\newcommand{\parsertok}[5][0.065cm]{%
+		\node[src] (#2) at ([xshift=#1]#3) {#4};
+		\node[tok] at ([yshift=-0.2cm]#2.center) {#5};
+	}
+
+	% base[cond]
+	\begin{scope}[shift={(0,0)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-1.72);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.67);
+		\coordinate (r1s) at (0.65,-0.36);
+		\parsertok{r1a}{r1s}{base}{Ident}
+		\parsertok{r1b}{r1a.east}{[}{LBracket}
+		\parsertok{r1c}{r1b.east}{cond}{Ident}
+		\parsertok{r1d}{r1c.east}{]}{RBracket}
+		\node[ast] at (5.3,-0.18) {Method \{ name: "filter",\\~~~~~~~~~args: [cond] \}};
+	\end{scope}
+
+	% base??.field
+	\begin{scope}[shift={(0,-1.82)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-2.55);
+		\draw[divider] (5.15,-0.05) -- (5.15,-2.50);
+		\coordinate (r2s) at (0.65,-0.36);
+		\parsertok{r2a}{r2s}{base}{Ident}
+		\parsertok{r2b}{r2a.east}{??.}{QuestionDot(2)}
+		\parsertok{r2c}{r2b.east}{field}{Ident}
+		\node[ast] at (5.3,-0.18) {Field \{ name: "field",\\~~~~~~~~opt\_depth: 2 \}};
+	\end{scope}
+
+	% $$
+	\begin{scope}[shift={(0,-4.47)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-1.85);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.80);
+		\coordinate (r3s) at (0.65,-0.36);
+		\parsertok{r3a}{r3s}{\$\$}{Dollar(2)}
+		\node[ast] at (5.3,-0.18) {Ident("\$\$")};
+	\end{scope}
+
+	% base as? T
+	\begin{scope}[shift={(0,-6.42)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-2.00);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.95);
+		\coordinate (r4s) at (0.65,-0.36);
+		\parsertok{r4a}{r4s}{base}{Ident}
+		\parsertok[0.225cm]{r4b}{r4a.east}{as?}{AsQuestion}
+		\parsertok[0.225cm]{r4c}{r4b.east}{T}{Ident}
+		\node[ast] at (5.3,-0.18) {Cast \{ ty: T, fallible: true \}};
+	\end{scope}
+
+	% base { a, ... }
+	\begin{scope}[shift={(0,-8.52)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-1.85);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.80);
+		\coordinate (r5s) at (0.65,-0.36);
+		\parsertok{r5a}{r5s}{base}{Ident}
+		\parsertok[0.225cm]{r5b}{r5a.east}{\{}{LBrace}
+		\parsertok[0.225cm]{r5c}{r5b.east}{a}{Ident}
+		\parsertok{r5d}{r5c.east}{,}{Comma}
+		\parsertok[0.225cm]{r5e}{r5d.east}{...}{TripleDot}
+		\parsertok[0.225cm]{r5f}{r5e.east}{\}}{RBrace}
+		\node[ast] at (5.3,-0.18) {Projection \{ items: [a],\\~~~~~~~~~~~~~spread: Some(index) \}};
+	\end{scope}
+
+	% base.update({...});
+	\begin{scope}[shift={(0,-10.47)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-1.85);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.80);
+		\coordinate (r6s) at (0.65,-0.36);
+		\parsertok{r6a}{r6s}{base}{Ident}
+		\parsertok{r6b}{r6a.east}{.}{Dot}
+		\parsertok{r6c}{r6b.east}{update}{Ident}
+		\parsertok{r6d}{r6c.east}{(}{LParen}
+		\parsertok{r6e}{r6d.east}{\{}{LBrace}
+		\parsertok{r6f}{r6e.east}{...}{TripleDot}
+		\parsertok{r6g}{r6f.east}{\}}{RBrace}
+		\parsertok{r6h}{r6g.east}{)}{RParen}
+		\parsertok{r6i}{r6h.east}{;}{Semicolon}
+		\node[ast] at (5.3,-0.18) {Statement::Mutation(\\~~~~Update \{ base, arg \}\\)};
+	\end{scope}
+
+	% if c { a } else { b }
+	\begin{scope}[shift={(0,-12.42)}]
+		\draw[rowbg] (0,0) rectangle (12.4,-1.45);
+		\draw[divider] (5.15,-0.05) -- (5.15,-1.40);
+		\coordinate (r7s) at (0.65,-0.36);
+		\parsertok{r7a}{r7s}{if}{If}
+		\parsertok[0.225cm]{r7b}{r7a.east}{c}{Ident}
+		\parsertok[0.225cm]{r7c}{r7b.east}{\{}{LBrace}
+		\parsertok[0.225cm]{r7d}{r7c.east}{a}{Ident}
+		\parsertok[0.225cm]{r7e}{r7d.east}{\}}{RBrace}
+		\parsertok[0.225cm]{r7f}{r7e.east}{else}{Else}
+		\parsertok[0.225cm]{r7g}{r7f.east}{\{}{LBrace}
+		\parsertok[0.225cm]{r7h}{r7g.east}{b}{Ident}
+		\parsertok[0.225cm]{r7i}{r7h.east}{\}}{RBrace}
+		\node[ast] at (5.3,-0.18) {If \{ arms: [(c, a)],\\~~~~~default: b \}};
+	\end{scope}
+\end{tikzpicture}
