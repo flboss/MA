@@ -3,6 +3,12 @@
 		strct/.style={draw=black!70, rounded corners=2pt, fill=white, align=left, font=\ttfamily\footnotesize, inner sep=6pt},
 		arrow/.style={-{Stealth[length=2mm]}, draw=black!65},
 		phase/.style={font=\scriptsize, text=black!65},
+		tnode/.style={draw=black!60, fill=white, rounded corners=2pt, font=\ttfamily\footnotesize, inner sep=4pt, align=center},
+		tntrigger/.style={tnode, draw=indigo500!60, fill=indigo500!8},
+		tnodeused/.style={tnode, draw=teal700!70, fill=teal700!12},
+		needlbl/.style={font=\ttfamily\scriptsize, text=black!70, fill=white, inner sep=1.5pt},
+		tann/.style={font=\scriptsize, text=black!60},
+		tmark/.style={font=\scriptsize, text=teal700},
 	]
 	\newcommand{\usedfield}[1]{\textcolor{teal700}{\textbf{#1}}}
 	\newcommand{\deadfield}[1]{\textcolor{black!35}{\sout{#1}}}
@@ -34,4 +40,23 @@
 
 	\draw[arrow] (pkgword) -- node[phase, right=2pt] {root fetch} (pkg.north);
 	\draw[arrow] (pkg.east) -- node[phase, above=2pt, align=center] {owning relationship\\accessed} (rel.west);
+
+	% syntax tree with requirement propagation
+	\node[tnode] (root) at (0,-4.8) {Projection};
+	\node[tntrigger] (pkgbase) at (-5.2,-6.35) {packages};
+	\node[tnodeused] (name) at (-1.8,-6.35) {name};
+	\node[tnode] (inner) at (2.2,-6.35) {Projection};
+	\node[tntrigger] (relbase) at (0.6,-7.85) {releases};
+	\node[tnodeused] (version) at (4.2,-7.85) {version};
+
+	\draw[arrow] (root) -- node[needlbl, above=1pt] {Narrow} (pkgbase);
+	\draw[arrow] (root) -- node[needlbl, above=1pt] {Whole} (name);
+	\draw[arrow] (root) -- node[needlbl, above=1pt] {Whole} (inner);
+	\draw[arrow] (inner) -- node[needlbl, above=1pt] {Narrow} (relbase);
+	\draw[arrow] (inner) -- node[needlbl, above=1pt] {Whole} (version);
+
+	\node[tann, below=1pt of pkgbase] {root fetch trigger};
+	\node[tmark, below=1pt of name] {marks \texttt{Package.name}};
+	\node[tann, below=1pt of relbase] {relationship fetch trigger};
+	\node[tmark, below=1pt of version] {marks \texttt{Release.version}};
 \end{tikzpicture}
