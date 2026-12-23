@@ -60,4 +60,11 @@ the backend is able to skip fetching and decoding data for fields that are not
 part of the set of requested fields. For example, in the package registry
 schema, the query \mono{packages \{ name, r = releases \{ version \} \}}
 requests only \mono{name} for \mono{Package} and \mono{version} for
-\mono{Release}.
+\mono{Release}, as illustrated in \cref{fig:liveness}.
+
+\begin{figure}[H]
+	\centering
+	\input{figures/liveness.tikz}
+	\caption{Liveness for a simple query, with fetched fields colored.}
+	\label{fig:liveness}
+\end{figure}

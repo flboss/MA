@@ -1,0 +1,37 @@
+\begin{tikzpicture}[
+		query/.style={draw=teal700!55, fill=teal700!8, rounded corners=2pt, font=\ttfamily\footnotesize, inner sep=6pt, anchor=west},
+		strct/.style={draw=black!70, rounded corners=2pt, fill=white, align=left, font=\ttfamily\footnotesize, inner sep=6pt},
+		arrow/.style={-{Stealth[length=2mm]}, draw=black!65},
+		phase/.style={font=\scriptsize, text=black!65},
+	]
+	\newcommand{\usedfield}[1]{\textcolor{teal700}{\textbf{#1}}}
+	\newcommand{\deadfield}[1]{\textcolor{black!35}{\sout{#1}}}
+
+	\node[query] (q) at (-4.46,0.9) {packages \{ name, r = releases \{ version \} \}};
+	\coordinate (pkgword) at ([xshift=1.06cm]q.south west);
+
+	\node[strct] (pkg) at (-3.4,-2.1) {%
+		{\sffamily\bfseries Package}\\[1pt]
+		\usedfield{name}\\
+		\deadfield{summary}\\
+		\deadfield{license}\\
+		\deadfield{archived}\\
+		\deadfield{popularity}\\
+		\deadfield{icon}\\
+		\deadfield{keywords}
+	};
+
+	\node[strct] (rel) at (3.4,-2.1) {%
+		{\sffamily\bfseries Release}\\[1pt]
+		\usedfield{version}\\
+		\deadfield{channel}\\
+		\deadfield{published}\\
+		\deadfield{yanked}\\
+		\deadfield{downloads}\\
+		\deadfield{build\_time}\\
+		\deadfield{targets}
+	};
+
+	\draw[arrow] (pkgword) -- node[phase, right=2pt] {root fetch} (pkg.north);
+	\draw[arrow] (pkg.east) -- node[phase, above=2pt, align=center] {owning relationship\\accessed} (rel.west);
+\end{tikzpicture}
