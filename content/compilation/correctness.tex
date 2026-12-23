@@ -1,0 +1,23 @@
+% !TeX root = ../../main.tex
+
+\subsection{Correctness guarantees and pushdown parity}
+\label{sec:compilation-correctness}
+
+A successful semantic analysis outcome provides the executor with a set of
+guarantees it does not need to re-check at runtime. Every expression is
+annotated with a concrete resolved type, all names, fields, enum variants,
+methods, and casts have been resolved to internal identifiers and validated as
+such, and all operations are known to be type-correct. Mutation targets and
+arguments have passed the static provenance checks described earlier,
+guaranteeing the presence of a storage origin at runtime.
+
+The liveness and pushdown analyses are additional optimisations over the typed
+tree, and are designed to be conservative. When pushdown is disabled, the
+executor disregards the pushdown plan generated during static analysis, and the
+typed tree is evaluated without any liveness optimizations or operations
+handled by the storage backend, which serves as the reference semantics for the
+optimised execution. Correctness of the pushdown system is therefore tested by
+running all of the executor's unit tests through differential testing wrapper,
+which executes it twice in separate rolled-back transactions, once with and
+once without pushdown enabled, asserting full parity between the outcomes,
+including hidden provenance metadata, list order, mutations, and errors.
