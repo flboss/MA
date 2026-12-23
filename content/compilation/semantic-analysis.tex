@@ -331,19 +331,50 @@ static METHODS: &[MethodDef] = &[
 ];
 \end{rustblocklong}
 
-\begin{itemize}
-  \item \mono{StringContains} is a straightforward scalar method with one fixed
-      argument.
-  \item \mono{OptionalMap} requires an optional received, takes a single scoped
-      expression, pushing an element scope, and derives an optional result type
-      from its argument.
-  \item \mono{ListFilter} takes a scoped expression, pushes record fields when
-      applicable and requires a boolean predicate, with the return type being
-      derived from the receiver's inner type.
-  \item \mono{ListSortAscBy} registers two aliases, accepts any \mono{List<T>} receiver and requires one or more sort key args whose types must have a defined order.
-  \item \mono{ListMax} requires a list of orderable elements, takes no
-      arguments and returns an optional value with the receiver's inner type.
-\end{itemize}
+Written with generic type variables \mono{A} and \mono{B}, the these
+definitions encode the following specifications:
+
+\newcommand{\topcell}[1]{{\renewcommand{\arraystretch}{0.9}\begin{tabular}[t]{@{}l@{}}#1\end{tabular}}}
+
+\begin{table}[H]
+	\centering
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabular}{|l|l|l|l|l|}
+		\hline
+		\textbf{Method} & \textbf{Receiver} & \textbf{Arguments} & \textbf{Scope} & \textbf{Returns} \\[2pt]
+		\hline
+		\topcell{\mono{StringContains}\\\scriptsize\mono{contains}}
+			& \mono{String}
+			& one \mono{String}
+			& none
+			& \mono{Bool}                                                                            \\[6pt]
+		\topcell{\mono{OptionalMap}\\\scriptsize\mono{map}}
+			& \mono{?A}
+			& \topcell{one \mono{B}\\\scriptsize\mono{where B: any\_type}}
+			& element \mono{\$: A}
+			& \mono{?B}                                                                              \\[6pt]
+		\topcell{\mono{ListFilter}\\\scriptsize\mono{filter}}
+			& \mono{List<A>}
+			& \topcell{one \mono{B}\\\scriptsize\mono{where B: is\_bool}}
+			& \topcell{record fields or\\element \mono{\$}}
+			& \mono{List<A>}                                                                         \\[6pt]
+		\topcell{\mono{ListSortAscBy}\\\scriptsize\mono{sort\_by, sort\_asc\_by}}
+			& \mono{List<A>}
+			& \topcell{one or more \mono{B\_i}\\\scriptsize\mono{where B\_i: is\_ordered}}
+			& \topcell{record fields or\\element \mono{\$}}
+			& \mono{List<A>}                                                                         \\[6pt]
+		\topcell{\mono{ListMax}\\\scriptsize\mono{max}}
+			& \topcell{\mono{List<A>}\\\scriptsize\mono{where A: is\_ordered}}
+			& none
+			& none
+			& \mono{?A}                                                                              \\
+		\hline
+	\end{tabular}
+	\caption{Type-level summary of the selected method definitions.}
+	\label{tab:method-definitions}
+\end{table}
 
 \subsubsection{Resolution of casts}
 
