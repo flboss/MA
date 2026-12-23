@@ -17,16 +17,12 @@ its required data is already supplied by a constrained related fetch.
 
 The plan produced by this analysis pass, including the results of liveness
 analysis and pushdown chains, constitutes an optimization and must not affect
-correctness. The executor is able to execute queries with and without
+correctness. The executor is able to execute queries both with and without
 considering these optimizations.
-
-Each fetch trigger node is associated with its optimizations through the node
-id it was assigned when the typed tree was constructed. As part of the these,
-the plan stores the required field lists determined by liveness analysis, 
 
 Through the plan, each fetch trigger node is associated with its constraints,
 the result of liveness analysis is stored as field lists per struct, and
-runtime operation rewrites and prefetch skips are recorded. Constraints
+runtime operation rewrites and prefetch skip sites are recorded. Constraints
 describe which rows to return, in which order, and which window of them to
 keep, modeled loosely after an SQL select statement's components:
 
