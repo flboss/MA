@@ -1,0 +1,63 @@
+% !TeX root = ../../main.tex
+
+\subsection{Liveness analysis}
+\label{sec:compilation-liveness}
+
+Liveness analysis determines which fields of each struct must be fetched from
+storage for a query. It is one half of the single static analysis pass that
+produces the \mono{PushdownPlan}, traversing the typed syntax tree emitted by
+the type checker, before the executor evaluates it. During the pass, the typed
+tree is traversed downwards to mark required fields while simultaneously
+recognising fetch chains upwards. The latter mechanism is the subject of
+\cref{sec:compilation-pushdown}. Relationship endpoint fields are never part of
+the requested field set, as they are resolved through separate related fetches.
+Liveness only covers the non-relationship fields of a struct, which includes
+value and array fields.
+
+The traversal starts from the expression whose value is needed, which is
+visited with a whole-value requirement, since every field of a record it
+produces may be observed. The two traversal modes, which certain nodes may
+switch between while visiting their children, are \mono{Whole}, which assumes
+the entire value is required, and \mono{Narrow}, letting the analysis decide
+which fields are required based on the downstream expression tree. The value of
+a \mono{let} statement is visited narrowly, except when an interactive session
+requires materialized bindings so that later turns can still inspect them.
+Mutation bases and their arguments are visited narrowly, because a mutation
+target needs row identity and only the fields it explicitly uses, and a row
+reference needs no value fields at all. Discarded expression statements are
+ignored completely by the analysis, as the executor never evaluates them even
+though the type checker has checked them.
+
+There are two requirements distinguished by the analysis. A \mono{Whole}
+requirement indicates that the complete value may be observed, therefore every
+non-relationship field of the type is marked as used. A \mono{Narrow}
+requirement means the expression is analyzed and only fields whose values
+eventually reach a whole-requirement are marked as accessed. Field accesses
+mark the corresponding field of its base struct, and a field identifier used
+inside a scoped field environment likewise marks that field as used.
+
+The requirement propagated into a node's children may differ from the one it
+was itself visited with, and it may depend on the specific child's significance
+for the expression. Situations where the entire value is consumed or required
+for correctness of the operation use a whole demand when visiting children,
+this includes binary operands, \mono{if} branch conditions, method arguments,
+and method bases certain cases like scalar or string transformations and list
+uniqueness checks. In other places, the children inherit the parent's requested
+requirement, including conditional branches and element-preserving methods such
+as \mono{filter}, sorting, window constraints, \mono{flatten}, and
+\mono{unwrap}. Some situations never propagate a whole requirement, such as the
+operand of a row reference operator \mono{\&} due to requiring only row
+identity, and the receivers of methods whose results are not the result of
+direct transformations, like \mono{len}, predicate methods, and reductions.
+
+After the traversal, wholly required records propagate their requirement along
+owning relationships, as materialising a full parent eagerly resolves its owned
+children. Non-owning references are not expanded in the same way, since they
+remain deferred links until navigated.
+
+The resulting field list is passed to storage when a struct is fetched, so that
+the backend is able to skip fetching and decoding data for fields that are not
+part of the set of requested fields. For example, in the package registry
+schema, the query \mono{packages \{ name, r = releases \{ version \} \}}
+requests only \mono{name} for \mono{Package} and \mono{version} for
+\mono{Release}.
