@@ -1,0 +1,37 @@
+\begin{tikzpicture}[
+		op/.style={draw=teal700!55, fill=teal700!7, rounded corners=2pt, font=\ttfamily\footnotesize, minimum height=0.62cm, inner sep=4pt},
+		trigger/.style={op, draw=indigo500!60, fill=indigo500!10},
+		steplabel/.style={font=\scriptsize, text=black!60},
+		skiplabel/.style={font=\itshape\scriptsize, text=black!75, inner sep=0pt},
+		arrow/.style={-{Stealth[length=2.2mm]}, draw=black!65},
+		planbox/.style={draw=violet500!65, fill=violet500!7, rounded corners=2pt, align=left, font=\ttfamily\footnotesize, inner sep=6pt},
+	]
+	\node[trigger] (root) {packages};
+	\node[op, right=0.42cm of root] (filter) {[!archived]};
+	\node[op, right=0.42cm of filter] (sort) {.sort\_by(name)};
+	\node[op, right=0.42cm of sort] (skip) {.skip(5)};
+	\node[op, right=0.42cm of skip] (take) {.take(10)};
+
+	\node[steplabel, below=1pt of root] {fetch trigger};
+	\node[steplabel, below=1pt of filter] {filter};
+	\node[steplabel, below=1pt of sort] {sort};
+	\node[steplabel, below=1pt of skip] {window};
+	\node[steplabel, below=1pt of take] {window};
+
+	\node[skiplabel, anchor=south east] at ($(sort.north east)+(0,2pt)$) {skip};
+	\node[skiplabel, anchor=south east] at ($(skip.north east)+(0,2pt)$) {skip};
+	\node[skiplabel, anchor=south east] at ($(take.north east)+(0,2pt)$) {skip};
+
+	\node[planbox, anchor=north west] (plan) at ($(root.south west)+(0,-1.0)$) {%
+		\begin{tabular}{@{}l@{}}
+			{\sffamily\bfseries FetchConstraints} \\[1pt]
+			filters:~~Not(Field(archived))        \\
+			sort:~~~~~name ascending              \\
+			offset:~~~5                           \\
+			limit:~~~~10                          \\[2pt]
+			\arrayrulecolor{violet500!35}\hline\noalign{\vspace{2pt}}
+			runtime:~~sort\_by $\rightarrow$ Skip, skip $\rightarrow$ Skip, take $\rightarrow$ Skip
+		\end{tabular}
+	};
+	\draw[arrow] (root.west) .. controls ($(root.west)+(-0.7,0.0)$) and ($(plan.north west)+(-0.7,-0.3)$) .. ($(plan.north west)+(0.0,-0.3)$);
+\end{tikzpicture}

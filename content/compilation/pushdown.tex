@@ -120,6 +120,20 @@ reversed, the executor is instructed to reverse its output once more after the
 backend has supplied it with the correctly constrained rows, so as to restore
 the intended sorting order within the segment.
 
+Some examples of window operations being composed and represented as
+\mono{LIMIT} and \mono{OFFSET} clauses as they would in the SQLite backend are
+listed here:
+
+\begin{gqueryblock}
+base.take(12).skip(5)                  // LIMIT 7 OFFSET 5
+base.skip(10).take(15).skip(12)        // LIMIT 3 OFFSET 22
+base.take(20).skip(15).nth(2)          // LIMIT 1 OFFSET 17
+base.skip(10).skip(20)                 // LIMIT -1 OFFSET 30
+base.take(12).skip(12).first()         // LIMIT 0
+base.take_back(20).skip_back(12)       // reversed; LIMIT 8 OFFSET 12
+base.skip_back(10).skip_back(15)       // reversed; LIMIT -1 OFFSET 25
+\end{gqueryblock}
+
 Predicate scans in the form of \mono{any(pred)}, \mono{all(pred)}, and
 \mono{find(pred)} are represented as an additional filter constraint and a
 one-row limit, where \mono{any} and \mono{find} push the predicate directly as
@@ -128,3 +142,24 @@ pushdown chain, as its output now represents a single boolean or optional
 element, for whose evaluation the executor is instructed to test whether the
 fetched list is non-empty, whether it is empty, or to take its first element,
 for \mono{any}, \mono{all} and \mono{find}, respectively.
+
+\cref{fig:pushdown-chain} shows a query that filters for unarchived packages,
+sorts them by \mono{name}, then applies \mono{skip(5)} and \mono{take(10)}
+window constraints, which can be fully folded into the initial root storage
+fetch. The sort, skip, and take nodes are marked for skipping at runtime, when
+the executor would normally apply them.
+
+\begin{figure}[H]
+	\centering
+	\resizebox{\linewidth}{!}{\input{figures/pushdown_chain.tikz}}
+	\caption{Pushdown of a filter, sort, and window chain of operations into fetch constraints and runtime rewrites.}
+	\label{fig:pushdown-chain}
+\end{figure}
+
+Each runtime rewrite is attached to the method node it belongs to by its node
+id and is aware of the fetch trigger where its pushdown chain originates.
+During evaluation, the node ids of fetch triggers are recorded as their constrained
+fetches are run, which a method node verifies before applying its replacement
+operation. In Grove's current state, this verification is redundant, but if
+pushdown operations unsupported by some future backends were added, it would
+become relevant.
