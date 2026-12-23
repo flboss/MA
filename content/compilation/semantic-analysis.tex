@@ -273,7 +273,77 @@ independent constant. For example, \mono{.first()} returns the receiver's inner
 (element) type, wrapped in an optional, whereas \mono{.len()} always returns an
 integer.
 
-% TODO: add method definitions registry with illustrative examples
+To demonstrate how these specifications combine in practice, the following
+excerpt lists selected definitions from the \mono{METHODS} registry:\footnote{
+    The individual enum constructors (e.g. \mono{Scalar}, \mono{String},
+    \mono{Fixed}, \mono{NoScope}) have been imported individually to avoid
+    writing full paths for the sake of readability, and some have been given
+    aliases (return variants) to avoid collisions.
+}
+
+\begin{rustblocklong}
+static METHODS: &[MethodDef] = &[
+    MethodDef {
+        id: StringContains,
+        names: &["contains"],
+        receiver: Scalar(String),
+        args: Fixed(&[ScalarArg(String)]),
+        scope: NoScope,
+        returns: ScalarReturn(Bool),
+    },
+    // ...
+    MethodDef {
+        id: OptionalMap,
+        names: &["map"],
+        receiver: Optional,
+        args: Scoped { count: Exact(1), constraint: any_type },
+        scope: ElementOfReceiver,
+        returns: OptionalArgument,
+    },
+    // ...
+    MethodDef {
+        id: ListFilter,
+        names: &["filter"],
+        receiver: List,
+        args: Scoped { count: Exact(1), constraint: is_bool },
+        scope: FieldsOrElement,
+        returns: ListOfInnerReturn,
+    },
+    // ...
+    MethodDef {
+        id: ListSortAscBy,
+        names: &["sort_by", "sort_asc_by"],
+        receiver: List,
+        args: Scoped { count: AtLeast(1), constraint: is_ordered },
+        scope: FieldsOrElement,
+        returns: ListOfInnerReturn,
+    },
+    // ...
+    MethodDef {
+        id: ListMax,
+        names: &["max"],
+        receiver: ListOfOrdered,
+        args: Fixed(&[]),
+        scope: NoScope,
+        returns: OptionalInner,
+    },
+    // ...
+];
+\end{rustblocklong}
+
+\begin{itemize}
+  \item \mono{StringContains} is a straightforward scalar method with one fixed
+      argument.
+  \item \mono{OptionalMap} requires an optional received, takes a single scoped
+      expression, pushing an element scope, and derives an optional result type
+      from its argument.
+  \item \mono{ListFilter} takes a scoped expression, pushes record fields when
+      applicable and requires a boolean predicate, with the return type being
+      derived from the receiver's inner type.
+  \item \mono{ListSortAscBy} registers two aliases, accepts any \mono{List<T>} receiver and requires one or more sort key args whose types must have a defined order.
+  \item \mono{ListMax} requires a list of orderable elements, takes no
+      arguments and returns an optional value with the receiver's inner type.
+\end{itemize}
 
 \subsubsection{Resolution of casts}
 
