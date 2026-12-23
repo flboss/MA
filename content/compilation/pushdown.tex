@@ -1,0 +1,130 @@
+% !TeX root = ../../main.tex
+
+\subsection{Pushdown planning}
+\label{sec:compilation-pushdown}
+
+Pushdown planning is the second half of the same analysis pass that computes
+liveness and builds the \mono{PushdownPlan}. Its purpose is further
+optimization, by recognizing contiguous chains of list operations rooted at
+nodes triggering a storage fetch, and translating the parts that can be
+expressed exactly into a set of instructions to constrain those storage data
+fetches. Like fetch requests themselves, these constraints are
+backend-agnostic. Along with the constraints, the pushdown plan also records
+which runtime operations must be skipped or how their evaluation needs to be
+adjusted because their work was already folded into a storage fetch, and
+similarly which owning relationships should not be eagerly prefetched because
+its required data is already supplied by a constrained related fetch.
+
+The plan produced by this analysis pass, including the results of liveness
+analysis and pushdown chains, constitutes an optimization and must not affect
+correctness. The executor is able to execute queries with and without
+considering these optimizations.
+
+Each fetch trigger node is associated with its optimizations through the node
+id it was assigned when the typed tree was constructed. As part of the these,
+the plan stores the required field lists determined by liveness analysis, 
+
+Through the plan, each fetch trigger node is associated with its constraints,
+the result of liveness analysis is stored as field lists per struct, and
+runtime operation rewrites and prefetch skips are recorded. Constraints
+describe which rows to return, in which order, and which window of them to
+keep, modeled loosely after an SQL select statement's components:
+
+\begin{rustblock}
+pub struct FetchConstraints {
+    pub filters: Vec<PushExpr>,
+    pub sort: Vec<SortKey>,
+    pub tie_desc: bool,
+    pub offset: u64,
+    pub limit: Option<u64>,
+}
+\end{rustblock}
+
+The filters are combined by logical AND, with each one consisting of a
+\mono{PushExpr}, which is able to represent a small subset of standard
+expressions suitable for filtering backend data. Field identifiers, scalar
+literals, comparisons, boolean composition and negation, membership against a
+list of literals, and a few string operations such as \mono{contains},
+\mono{starts\_with}, \mono{ends\_with}, and \mono{len} are supported and can be
+composed recursively, whereas complex operations and anything involving
+non-scalar values is always evaluated directly in the executor.
+
+Sort keys carry a field and direction, with the separate tie-breaker direction
+reversing the backend's stable ordering of equal rows, which is relevant for
+fully reversing a sort direction including tied rows.
+
+A backend receives these constraints as part of a fetch request with the
+requested struct and field identifiers, which are only then transformed into
+backend-specific query syntax.
+
+Chains of supported pushdown operations are recognized during an upward pass
+over the typed expression tree, starting at a fetch trigger, which can be a
+root identifier or a list-valued relationship field. The analysis maintains a
+chain state, accumulating filters, sort keys, an offset and limit window, as
+well as a chain stage and further information that is relevant for deciding
+whether an operation is compatible with the existing chain. Conceptually, the
+chain is in the \mono{Open} stage while filters and sorts may still be added,
+moves to a \mono{Front} or \mono{Back} stage once window operations constrain
+the set of rows from either end, and is terminated in a \mono{Closed} stage
+when an operation cannot be composed further. Any filters and sorts are
+accepted in the open stage, as they can be reordered internally, but if they
+occur after window operations in the source order, this order cannot be
+reversed while maintaining correctness. Predicates such as \mono{first} or
+\mono{find} reduce the output rows to no more than one, thereby closing the
+list method chain. Optional-chained methods cannot take part in a chain, nor
+can any other method or a projection, which are to be evaluated by the executor
+itself and therefore end the pushdown chain when encountered, while retaining
+constraints accumulated before that point. Additional barriers prevent
+operations which depend on an unpushable filter or sort step from being folded
+into the chain.
+
+With operations accepted as part of a chain additionally come annotations for
+the corresponding syntax tree nodes as guidance for the executor, indicating
+the extent to which it must skip evaluating the operation to avoid applying it
+twice.
+
+Window operations are translated into an offset and a limit transformation,
+applied on top of any existing window constraints previously encountered,
+resulting in a composition equivalent to sequential evaluation. Writing the
+current offset as $o$ and the optional limit as $l$, initialized with no offset
+and absent limit at the beginning of a chain, and with arguments as constant
+non-negative integers, applying an operation updates the pair as shown in
+\cref{tab:window-constraints}:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|l|l|l|}
+		\hline
+		\textbf{Operation}   & \textbf{New offset} & \textbf{New limit}        & \textbf{Sort Order} \\
+		\hline
+		\mono{take(n)}       & $o$                 & $\min(l, n)$              & -                   \\
+		\mono{skip(n)}       & $o + \min(n, l)$    & $\max(l - n, 0)$          & -                   \\
+		\mono{first()}       & $o$                 & $\min(l, 1)$              & -                   \\
+		\mono{nth(i)}        & $o + \min(i, l)$    & $\min(\max(l - i, 0), 1)$ & -                   \\
+		\mono{take\_back(n)} & $o$                 & $\min(l, n)$              & reversed            \\
+		\mono{skip\_back(n)} & $o + \min(n, l)$    & $\max(l - n, 0)$          & reversed            \\
+		\mono{last()}        & $o$                 & $\min(l, 1)$              & reversed            \\
+		\hline
+	\end{tabular}
+	\caption{Window operations applied to the current offset and limit.}
+	\label{tab:window-constraints}
+\end{table}
+
+Operations constraining the end of the windows cause the sorting direction
+associated with each recorded sort key, as well as the backend's tie breaking
+order, to be reversed, since SQL's \mono{LIMIT} and \mono{OFFSET} pagination
+clauses are only able to operate from the front. When further back operations
+follow, the sort order must not be reversed again. When the order has been
+reversed, the executor is instructed to reverse its output once more after the
+backend has supplied it with the correctly constrained rows, so as to restore
+the intended sorting order within the segment.
+
+Predicate scans in the form of \mono{any(pred)}, \mono{all(pred)}, and
+\mono{find(pred)} are represented as an additional filter constraint and a
+one-row limit, where \mono{any} and \mono{find} push the predicate directly as
+a filter, while \mono{all} pushes its negation. These methods terminate the
+pushdown chain, as its output now represents a single boolean or optional
+element, for whose evaluation the executor is instructed to test whether the
+fetched list is non-empty, whether it is empty, or to take its first element,
+for \mono{any}, \mono{all} and \mono{find}, respectively.

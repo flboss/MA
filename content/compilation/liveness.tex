@@ -3,16 +3,17 @@
 \subsection{Liveness analysis}
 \label{sec:compilation-liveness}
 
-Liveness analysis determines which fields of each struct must be fetched from
-storage for a query. It is one half of the single static analysis pass that
-produces the \mono{PushdownPlan}, traversing the typed syntax tree emitted by
-the type checker, before the executor evaluates it. During the pass, the typed
-tree is traversed downwards to mark required fields while simultaneously
-recognising fetch chains upwards. The latter mechanism is the subject of
-\cref{sec:compilation-pushdown}. Relationship endpoint fields are never part of
-the requested field set, as they are resolved through separate related fetches.
-Liveness only covers the non-relationship fields of a struct, which includes
-value and array fields.
+Liveness analysis is an optimization which determines which fields of each
+struct must be fetched from storage for a query, and which ones are unused due
+to their data being discarded at some point during the query. It is one half of
+the single static analysis pass that produces the \mono{PushdownPlan},
+traversing the typed syntax tree emitted by the type checker, before the
+executor evaluates it. During the pass, the typed tree is traversed downwards
+to mark required fields while simultaneously recognising fetch chains upwards.
+The latter mechanism is the subject of \cref{sec:compilation-pushdown}.
+Relationship endpoint fields are never part of the requested field set, as they
+are resolved through separate related fetches. Liveness only covers the
+non-relationship fields of a struct, which includes value and array fields.
 
 The traversal starts from the expression whose value is needed, which is
 visited with a whole-value requirement, since every field of a record it
