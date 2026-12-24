@@ -59,13 +59,12 @@ pub enum CollectionOrigin {
 }
 \end{rustblocklong}
 
-A \mono{Key} is an opaque, backend-specific storage row identifier with the
-requirement that it must be stable for the duration of the open storage
-connection, in the case of the SQLite backend this uses its row IDs. The fields
-a record is holding are optionally annotated with a \mono{RowOrigin}, and
-analogously a list carries an optional \mono{CollectionOrigin}, identifying the
-root or relationship collection it was materialised from. This hidden metadata
-is attached on storage fetch and ignored by all value equality, ordering, and
+A \mono{Key} is an opaque, backend-specific storage row identifier, for which,
+in the case of the SQLite backend, its row IDs are used. The fields a record is
+holding are optionally annotated with a \mono{RowOrigin}, and analogously a
+list carries an optional \mono{CollectionOrigin}, identifying the root or
+relationship collection it was materialised from. This hidden metadata is
+attached on storage fetch and ignored by all value equality, ordering, and
 display, other than for the purpose of its propagation, existing solely for
 evaluation of mutation targets and row references.
 

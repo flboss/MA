@@ -1,0 +1,150 @@
+% !TeX root = ../../main.tex
+
+\subsection{Storage and the SQLite backend}
+\label{sec:execution-storage}
+
+\subsubsection{The storage interface}
+\label{sec:storage-interface}
+
+The executor is deliberately unaware of the queried data's physical layout and
+how a backend facilitates its fetching. It interfaces with the storage backend
+through the primary \mono{Storage} trait which any backend must implement, used
+for reads and for opening write transactions, with the secondary
+\mono{WriteTxn} trait exposing mutation primitives. Storage requests refer to
+validated schema identifiers for structs, fields, and relationships, as well as
+opaque row keys issued by the backend itself. Within the backend, the request's
+parameters are resolved into their underlying tables, columns, and
+relationships between them as indicated by the schema mappings.
+
+\begin{rustblock}
+pub struct Row {
+    pub rowid: Key,
+    pub values: Vec<Val>,
+}
+
+pub trait Storage {
+    fn fetch(
+        &self,
+        struct_id: StructId,
+        fields: &[FieldId],
+        constraints: &FetchConstraints,
+    ) -> Result<Vec<Row>, ExecError>;
+
+    fn fetch_related(
+        &self,
+        rel: RelationId,
+        fetch_from_first: bool,
+        parents: &[Key],
+        fields: &[FieldId],
+        constraints: &FetchConstraints,
+    ) -> Result<Vec<Vec<Row>>, ExecError>;
+
+    fn begin_write(
+        &self,
+    ) -> Result<Box<dyn WriteTxn + '_>, ExecError>;
+}
+\end{rustblock}
+
+The storage trait\footnote{
+  Without going into detail on their differences, Rust's traits can generally
+  be understood as similar in role to interfaces in many object-oriented
+  languages.
+}
+interface is narrow and positional, with the the values of a
+returned row corresponding exactly to the requested fields, in their request
+order. Relationship endpoint fields are invalid as value slots in \mono{fetch},
+they are read only through \mono{fetch\_related}. Storage backends are required
+to apply fetch constraints exactly as requested for correctness to be
+maintained. A related fetch returns its rows grouped per requested parent,
+which is encoded positionally as well, with the same order as the parent keys.
+The \mono{fetch\_from\_first} direction flag indicates which endpoint of the
+provided relationship is being navigated, and thereby which table's rows the
+parent keys identify. A row key is an opaque identifier that is required to
+remain stable for the lifetime of the open backend connection.
+
+The \mono{Storage} trait's \mono{begin\_write} method is used to initiate and
+obtain a handle to a write transaction. Its default implementation reports
+\mono{Unsupported}, allowing a hypothetical read-only backend to omit mutations
+support entirely. The returned transaction handle is a boxed trait object
+implementing the \mono{WriteTxn} trait, whose concrete type is determined by
+the backend. Through this handle, the executor is able to invoke the trait
+methods:
+
+% pub trait WriteTxn {
+%     fn insert_row(&mut self, struct_id: StructId, values: &[(FieldId, Val)]) -> Result<Key, ExecError>;
+%
+%     fn insert_rows(&mut self, struct_id: StructId, rows: &[Vec<(FieldId, Val)>]) -> Result<Vec<Key>, ExecError>;
+%
+%     fn insert_row_with_parent(&mut self, struct_id: StructId, values: &[(FieldId, Val)], rel: RelationId, parent: Key, parent_is_first: bool) -> Result<Key, ExecError>;
+%
+%     fn insert_rows_with_parent(&mut self, struct_id: StructId, rows: &[Vec<(FieldId, Val)>], rel: RelationId, parent: Key, parent_is_first: bool) -> Result<Vec<Key>, ExecError>;
+%
+%     fn update_row(&mut self, struct_id: StructId, key: Key, values: &[(FieldId, Val)]) -> Result<(), ExecError>;
+%
+%     fn link_row_refs(&mut self, field: FieldId, source: Key, targets: &[RowOrigin], mode: LinkMode) -> Result<(), ExecError>;
+%
+%     fn delete_rows(&mut self, struct_id: StructId, keys: &[Key]) -> Result<(), ExecError>;
+%
+%     fn clear_foreign_keys(&mut self, rel: RelationId, referenced: &[Key]) -> Result<(), ExecError>;
+%
+%     fn delete_join_rows(&mut self, rel: RelationId, endpoint_is_first: bool, keys: &[Key]) -> Result<(), ExecError>;
+%
+%     fn delete_array_field(&mut self, field_id: FieldId, keys: &[Key]) -> Result<(), ExecError>;
+%
+%     fn commit(&mut self) -> Result<(), ExecError>;
+%
+%     fn rollback(&mut self) -> Result<(), ExecError>;
+% }
+
+\begin{rustblock}
+pub trait WriteTxn {
+    fn insert_row(/* ... */) -> Result<Key, ExecError>;
+
+    fn insert_rows(/* ... */) -> Result<Vec<Key>, ExecError>;
+
+    fn insert_row_with_parent(/* ... */) -> Result<Key, ExecError>;
+
+    fn insert_rows_with_parent(/* ... */) -> Result<Vec<Key>, ExecError>;
+
+    fn update_row(/* ... */) -> Result<(), ExecError>;
+
+    fn link_row_refs(/* ... */) -> Result<(), ExecError>;
+
+    fn delete_rows(/* ... */) -> Result<(), ExecError>;
+
+    fn clear_foreign_keys(/* ... */) -> Result<(), ExecError>;
+
+    fn delete_join_rows(/* ... */) -> Result<(), ExecError>;
+
+    fn delete_array_field(/* ... */) -> Result<(), ExecError>;
+
+    fn commit(&mut self) -> Result<(), ExecError>;
+
+    fn rollback(&mut self) -> Result<(), ExecError>;
+}
+\end{rustblock}
+
+Write transactions expose primitive operations for inserting one or several
+rows, optionally attached to a parent key, updating a row, linking row
+references in append or replace mode, deleting rows, clearing foreign keys,
+removing join-table rows, deleting array storage, and terminating the
+transaction itself by committing or rolling it back. Besides some trait methods
+required for every backend to implement, there are some which can be
+automatically derived from others, such as the batched \mono{insert\_rows},
+whose default implementation loops over the single-row insertion
+\mono{insert\_row}, which a backend can override by declaring its own, natively
+batched implementation if doing so is more efficient. The executor combines the
+provided mutation primitives to implement Grove's mutations behavior. As with
+the read operations, it assumes every implemented primitive is honored exactly,
+with indicators of invalid data such as missing rows, null join keys, or
+affected-row count mismatches expected to be reported as data integrity errors
+rather than being silently ignored.
+
+Read requests issued while a write transaction is active must observe previous
+writes on the same transaction, in order for expressions in a query to see
+updated data that was changed in the same query by a preceding
+mutation.\footnote{
+  The guarantee that after a client has successfully written data, the same
+  client's later reads will reflect the write, is also known as
+  read-your-writes consistency.
+}
