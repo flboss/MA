@@ -1,0 +1,87 @@
+% !TeX root = ../../main.tex
+
+\subsection{The executor}
+\label{sec:execution-executor}
+
+Execution runs a recursive traversal of the typed syntax tree produced by
+semantic analysis, along with the validated schema and a storage backend,
+without an additional lowering or linearization step. Because every expression,
+name, method, cast, and mutation target has already been resolved and
+validated, the executor does not re-check types or look up source names, it
+relies on the invariants established during compilation, violations of which
+are reported as internal runtime errors, should they occur. An invocation of
+the executor also receives also receives a fixed \mono{now} timestamp used for
+all time-dependent literals in the turn, as well as an \mono{ExecOptions} value
+controlling pushdown, binding materialization, read-only mode, and rollback
+behavior.
+
+There are separate entry points for one-shot query execution and a persistent
+incremental session. Any \mono{ExecSession} holds a reference to the connected
+storage, the validated schema, and owns an \mono{Env} carrying bindings used
+for all evaluations, which allows committed \mono{let} bindings to survive
+across separately-compiled turns in interactive use. Each turn evaluates inside
+an \mono{EvalCtx}, which is an ephemeral context holding the mutable
+environment, the turn's fixed current time, a string interner for record field
+names, and the pushdown plan. The environment consists of a stack of scopes
+mapping interned field names to values, which is used to resolve identifier
+nodes using their lexical depth resolved by the type checker, enabling to jump
+directly to the correct scope instead of searching by name. The element
+placeholder nesting depth determining which of \mono{\$}, \mono{\$\$}, and so
+on to use is tracked alongside the scope stack.
+% TODO: interner footnote
+
+\subsubsection{Runtime values}
+
+Runtime values are represented by a recursive \mono{Val} enum, where records
+and lists are additionally carrying optional hidden storage origins:
+
+\begin{rustblock}
+pub enum Val {
+    None,
+    Some(Box<Val>),
+    Scalar(Scalar),
+    Enum(EnumId, usize),
+    List(ListVal),
+    Tuple(Vec<Val>),
+    Record(RecordVal),
+    RowRef(RowOrigin),
+    Ref { field: FieldId, parent: Key },
+}
+
+pub struct RowOrigin {
+    pub struct_id: StructId,
+    pub key: Key,
+}
+
+pub enum CollectionOrigin {
+    Root { struct_id: StructId, root_idx: usize },
+    Ref { field: FieldId, parent: RowOrigin },
+}
+\end{rustblock}
+
+A \mono{Key} is an opaque, backend-specific storage row identifier with the
+requirement that it must be stable for the duration of the open storage
+connection, in the case of the SQLite backend this uses its row IDs. The fields
+a record holds are optionally annotated with a \mono{RowOrigin}, and
+analogously a list carries an optional \mono{CollectionOrigin}, identifying the
+root or relationship collection it was materialised from. This hidden metadata
+is attached on storage fetch and ignored by all value equality, ordering, and
+display, other than for the purpose of its propagation, existing solely for
+evaluation of mutation targets and row references.
+
+There are two separate value variants representing distinct kinds of references
+which should not be confused. One is \mono{Val::Ref}, representing an
+unresolved link, consisting of the relationship endpoint field, and the parent
+row key whose value it represents once navigated. It is not yet a usable value,
+only being materialized when navigated, in practice this is used for lazily
+resolved non-owning links, resolving into either a single record or a list of
+them. The other reference \mono{Val::RowRef} is an opaque reference to a stored
+row created by the \mono{\&} operator for use in mutation arguments, as
+discussed in \cref{sec:query-mutations}.
+
+A runtime value does not carry its full type information, only what is
+inherently present due to its data. For example, non-relationship record fields
+that were not requested by liveness are omitted from a runtime record value,
+because all later access is known not to require the fields in question.
+Operations carried out over values at runtime rely on the type information and
+compatibility guarantees established by the static semantic analysis passes.
