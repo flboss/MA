@@ -18,9 +18,9 @@ behavior.
 There are separate entry points for one-shot query execution and a persistent
 incremental session. Any \mono{ExecSession} holds a reference to the connected
 storage, the validated schema, and owns an \mono{Env} carrying bindings used
-for all evaluations, which allows committed \mono{let} bindings to survive
-across separately-compiled turns in interactive use. Each turn evaluates inside
-an \mono{EvalCtx}, which is an ephemeral context holding the mutable
+for all evaluations, which allows committed \mono{let} bindings to persist
+across separately-compiled turns in interactive use. Each turn is evaluated
+inside an \mono{EvalCtx}, which is an ephemeral context holding the mutable
 environment, the turn's fixed current time, a string interner for record field
 names, and the pushdown plan. The environment consists of a stack of scopes
 mapping interned field names to values, which is used to resolve identifier
@@ -35,7 +35,7 @@ on to use is tracked alongside the scope stack.
 Runtime values are represented by a recursive \mono{Val} enum, where records
 and lists are additionally carrying optional hidden storage origins:
 
-\begin{rustblock}
+\begin{rustblocklong}
 pub enum Val {
     None,
     Some(Box<Val>),
@@ -57,12 +57,12 @@ pub enum CollectionOrigin {
     Root { struct_id: StructId, root_idx: usize },
     Ref { field: FieldId, parent: RowOrigin },
 }
-\end{rustblock}
+\end{rustblocklong}
 
 A \mono{Key} is an opaque, backend-specific storage row identifier with the
 requirement that it must be stable for the duration of the open storage
 connection, in the case of the SQLite backend this uses its row IDs. The fields
-a record holds are optionally annotated with a \mono{RowOrigin}, and
+a record is holding are optionally annotated with a \mono{RowOrigin}, and
 analogously a list carries an optional \mono{CollectionOrigin}, identifying the
 root or relationship collection it was materialised from. This hidden metadata
 is attached on storage fetch and ignored by all value equality, ordering, and
@@ -85,3 +85,40 @@ that were not requested by liveness are omitted from a runtime record value,
 because all later access is known not to require the fields in question.
 Operations carried out over values at runtime rely on the type information and
 compatibility guarantees established by the static semantic analysis passes.
+
+\subsubsection{Storage batching}
+
+Navigation over relationships triggers a storage fetch, materializing the
+requested record or records according to the liveness requirements, initially
+placing unresolved references for its further relationship endpoints.
+Non-owning references are resolved lazily, only being fetched on demand when a
+field access, method call or projection requires them, whereas owning
+references are resolved eagerly at explicit boundaries, such as materialized
+\mono{let} bindings, the query's final result, structural comparisons, and
+before evaluating scoped methods and projections, always following liveness
+information.
+
+Related data is fetched in batches wherever possible, rather than individually
+calling the storage backend for per parent. When a relationship navigation over
+a list of records triggers a database read, it passes the relationship, the
+navigation direction, the collected list of parent keys, the requested fields,
+and pushdown constraints, if present, to storage, where a single batched fetch
+is executed and target rows are returned, grouped per parent in the same order
+as the input keys. The executor zips these groups of rows with their parents,
+preserving empty groups, and wraps single or optional relationships according
+to their declared cardinality. Each list of related records receives a
+\mono{CollectionOrigin::Ref} pointing back to its parent row, with the records
+themselves carrying their own row origins.
+
+The same batching principle applies to other situations, such as owning
+references inside scoped expressions. Before a projection or a scoped
+collection method body is evaluated for each element, a static helper scans it
+for owning relationship fields reachable from the current record or element
+scope. Ones whose constrained fetch is already planned are ignored. All
+matching owning fields are then pre-fetched across the entire base value in one
+batch and spliced into the records, so that scoped operations like filters,
+maps, and projections do not end up triggering a related fetch per element.
+Projection output records themselves are constructed without storage origin
+annotations, and reference fields appearing directly in the projected output
+values are resolved only one level deep batched per field, to allow for further
+field navigation.
