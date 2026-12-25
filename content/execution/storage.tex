@@ -65,7 +65,7 @@ obtain a handle to a write transaction. Its default implementation reports
 support entirely. The returned transaction handle is a boxed trait object
 implementing the \mono{WriteTxn} trait, whose concrete type is determined by
 the backend. Through this handle, the executor is able to invoke the trait
-methods:
+methods, whose signatures are listed here in a simplified form:
 
 % pub trait WriteTxn {
 %     fn insert_row(&mut self, struct_id: StructId, values: &[(FieldId, Val)]) -> Result<Key, ExecError>;
@@ -95,28 +95,38 @@ methods:
 
 \begin{rustblock}
 pub trait WriteTxn {
-    fn insert_row(/* ... */) -> Result<Key, ExecError>;
-
-    fn insert_rows(/* ... */) -> Result<Vec<Key>, ExecError>;
-
-    fn insert_row_with_parent(/* ... */) -> Result<Key, ExecError>;
-
-    fn insert_rows_with_parent(/* ... */) -> Result<Vec<Key>, ExecError>;
-
-    fn update_row(/* ... */) -> Result<(), ExecError>;
-
-    fn link_row_refs(/* ... */) -> Result<(), ExecError>;
-
-    fn delete_rows(/* ... */) -> Result<(), ExecError>;
-
-    fn clear_foreign_keys(/* ... */) -> Result<(), ExecError>;
-
-    fn delete_join_rows(/* ... */) -> Result<(), ExecError>;
-
-    fn delete_array_field(/* ... */) -> Result<(), ExecError>;
+    // Insert a single root record
+    fn insert_row(struct_id, fields: &[(FieldId, Val)])
+                              -> Result<Key, ExecError>;
+    // Insert several root records
+    fn insert_rows(struct_id, rows: &[Vec<(FieldId, Val)>])
+                              -> Result<Vec<Key>, ExecError>;
+    // Insert a single owned record
+    fn insert_row_with_parent(struct_id, fields, rel_id, parent: Key, /* ... */)
+                              -> Result<Key, ExecError>;
+    // Insert several owned records
+    fn insert_rows_with_parent(struct_id, rows, rel_id, parent: Key, /* ... */)
+                              -> Result<Vec<Key>, ExecError>;
+    // Update a record's fields
+    fn update_row(struct_id, target: Key, fields)
+                              -> Result<(), ExecError>;
+    // Create non-owning links (direct FK or join table)
+    fn link_row_refs(field_id, source: Key, targets: &[RowOrigin], mode)
+                              -> Result<(), ExecError>;
+    // Delete several records
+    fn delete_rows(struct_id, targets: &[Key])
+                              -> Result<(), ExecError>;
+    // Clear direct foreign key of a specific relationship and targets
+    fn clear_foreign_keys(rel_id, referenced: &[Key])
+                              -> Result<(), ExecError>;
+    // Clear join table entries of a specific relationship and targets
+    fn delete_join_rows(rel_id, targets: &[Key], /* ... */)
+                              -> Result<(), ExecError>;
+    // Delete array data storage of several records
+    fn delete_array_field(field_id, targets: &[Key])
+                              -> Result<(), ExecError>;
 
     fn commit(&mut self) -> Result<(), ExecError>;
-
     fn rollback(&mut self) -> Result<(), ExecError>;
 }
 \end{rustblock}
