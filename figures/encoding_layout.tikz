@@ -4,8 +4,10 @@
 		decn/.style={cell, fill=pink700!12, draw=pink700!60},
 		secs/.style={cell, fill=indigo500!28, draw=indigo500!70},
 		nanos/.style={cell, fill=teal700!22, draw=teal700!65},
+		bitbox/.style={draw=black!70, minimum height=0.32cm, inner sep=1pt, font=\ttfamily\tiny, align=center},
 		rowlabel/.style={font=\ttfamily\footnotesize, anchor=east},
 		note/.style={font=\sffamily\scriptsize, text=black!65, align=center},
+		zoom/.style={draw=black!45},
 	]
 	\foreach \i in {0,...,12} {
 			\ifnum\i=0
@@ -15,17 +17,25 @@
 			\fi
 		}
 	\node[rowlabel] at (-0.5,0) {Dec};
-	\node[note, anchor=north] at (0,-0.38) {sign, biased exponent,\\top significand bit};
 	\node[note, anchor=north] at (3.5,-0.38) {low 96 bits of significand};
+
+	\node[bitbox, fill=pink700!18, minimum width=0.5cm] (bsign) at (-1.75,-1.15) {7};
+	\node[bitbox, fill=pink700!32, minimum width=3.0cm] (bexp) at (0,-1.15) {6..1};
+	\node[bitbox, fill=pink700!18, minimum width=0.5cm] (btop) at (1.75,-1.15) {0};
+	\draw[zoom] (d0.south west) -- (bsign.north west);
+	\draw[zoom] (d0.south east) -- (btop.north east);
+	\node[note, anchor=north] at (-1.75,-1.43) {sign};
+	\node[note, anchor=north] at (0,-1.43) {biased\\exponent};
+	\node[note, anchor=north] at (1.75,-1.43) {top significand\\bit};
 
 	\foreach \i in {0,...,11} {
 			\ifnum\i<8
-				\node[secs] at (\i*0.48,-1.75) {\i};
+				\node[secs] at (\i*0.48,-2.75) {\i};
 			\else
-				\node[nanos] at (\i*0.48,-1.75) {\i};
+				\node[nanos] at (\i*0.48,-2.75) {\i};
 			\fi
 		}
-	\node[rowlabel] at (-0.5,-1.75) {Instant / Duration};
-	\node[note, anchor=north] at (1.68,-2.13) {biased seconds\\64 bits};
-	\node[note, anchor=north] at (4.58,-2.13) {nanoseconds\\32 bits};
+	\node[rowlabel] at (-0.5,-2.75) {Instant / Duration};
+	\node[note, anchor=north] at (1.68,-3.13) {biased seconds\\64 bits};
+	\node[note, anchor=north] at (4.58,-3.13) {nanoseconds\\32 bits};
 \end{tikzpicture}
