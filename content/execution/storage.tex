@@ -3,15 +3,17 @@
 \subsection{The storage interface}
 \label{sec:execution-storage}
 
-The executor is deliberately unaware of the queried data's physical layout and
-how a backend facilitates its fetching. It interfaces with the storage backend
-through the primary \mono{Storage} trait which any backend must implement, used
-for reads and for opening write transactions, with the secondary
-\mono{WriteTxn} trait exposing mutation primitives. Storage requests refer to
-validated schema identifiers for structs, fields, and relationships, as well as
-opaque row keys issued by the backend itself. Within the backend, the request's
-parameters are resolved into their underlying tables, columns, and
-relationships between them as indicated by the schema mappings.
+The executor operates independently of the queried data's physical database
+layout and how a backend facilitates its fetching. It interfaces with the
+storage backend through the primary \mono{Storage} trait which any backend must
+implement, used for reads and for opening write transactions, with the
+secondary \mono{WriteTxn} trait exposing mutation primitives. Storage requests
+refer to validated schema identifiers for structs, fields, and relationships,
+as well as opaque row keys issued by the backend itself. Within the backend,
+the request's parameters are resolved into their underlying tables, columns,
+and relationships between them as indicated by the schema mappings.
+
+\subsubsection{\mono{Storage~}trait}
 
 \begin{rustblock}
 pub struct Row {
@@ -20,6 +22,8 @@ pub struct Row {
 }
 
 pub trait Storage {
+    // Fetch a root's records with a subset of their fields
+    // and considering fetch constraints
     fn fetch(
         &self,
         struct_id: StructId,
@@ -27,6 +31,9 @@ pub trait Storage {
         constraints: &FetchConstraints,
     ) -> Result<Vec<Row>, ExecError>;
 
+    // Fetch records belonging to a set of parents through a
+    // relationship, with a subset of their fields
+    // and considering fetch constraints
     fn fetch_related(
         &self,
         rel: RelationId,
@@ -36,6 +43,7 @@ pub trait Storage {
         constraints: &FetchConstraints,
     ) -> Result<Vec<Vec<Row>>, ExecError>;
 
+    // Initiate a write transaction
     fn begin_write(
         &self,
     ) -> Result<Box<dyn WriteTxn + '_>, ExecError>;
@@ -58,6 +66,8 @@ The \mono{fetch\_from\_first} direction flag indicates which endpoint of the
 provided relationship is being navigated, and thereby which table's rows the
 parent keys identify. A row key is an opaque identifier that is required to
 remain stable for the lifetime of the open backend connection.
+
+\subsubsection{\mono{WriteTxn~}trait}
 
 The \mono{Storage} trait's \mono{begin\_write} method is used to initiate and
 obtain a handle to a write transaction. Its default implementation reports
