@@ -1,0 +1,228 @@
+% !TeX root = ../../main.tex
+
+\subsection{SQLite storage}
+\label{sec:execution-sqlite-backend}
+
+The \mono{SqliteBackend} implements the storage traits over a
+rusqlite\footnote{ \mono{rusqlite} is a well-established Rust crate providing
+bindings to SQLite's C API. } connection. On construction it initializes the
+connection by adjusting settings such as SQLite's double-quoted string literal
+fallback and configuring a prepared statement cache, then verifies that the
+live database conforms to the schema in a process described in
+\cref{sec:database-verification}. Additionally, the \mono{sqlite\_grove\_keys}
+virtual table used for key sets is registered. All table and column names,
+cardinalities, and relation mappings come from the validated schema the backend
+receives on construction.
+
+Write transactions initiate an immediate transaction over the same SQLite
+connection, satisfying the requirement that reads inside the transaction observe its writes.
+The backend implements the plural operations using optimized batched approaches, such as using bulk multi-row inserts with
+\mono{RETURNING} supplying the assigned row IDs to return.
+
+The CLI's in-memory backend reuses the same \mono{SqliteBackend} over an SQLite
+connection opened to a transient in-memory database.
+% TODO: add reference to cli section
+
+\subsubsection{Fetching data}
+
+When there is a request for rows to be fetched, a list of \mono{SELECT} items
+is built, starting with \mono{\_rowid\_},\footnote{
+  This is one of the three aliases for the row ID column exposed by SQLite:
+  \mono{rowid}, \mono{\_rowid\_}, \mono{oid}.
+}
+which is always required internally, followed by the columns corresponding to
+the requested fields. Composite fields are expanded by the schema to several
+columns, with array fields including their link column and an additional plan
+for reading their corresponding storage tables. Pushdown filters, passed along
+with the request as its \mono{FetchConstraints} argument, are rendered as SQL
+syntax recursively from \mono{PushExpr} trees, with literals bound as
+parameters.\footnote{
+  Bound parameters are placeholders in an ordinary SQL statement, whose values
+  are supplied separately in their native data format when it is executed,
+  instead of being embedded in the SQL string itself.
+}
+Sort keys are similarly rendered with their assigned directions and always
+followed by the unique \mono{\_rowid\_} as a tie-breaker to ensure a
+deterministic order, respecting the tie-breaker reverse flag. Offset and limit
+can simply be emitted as SQLite \mono{LIMIT} and \mono{OFFSET} clauses in most
+cases, with one of the exceptions demonstrated in this section. After the
+SQLite query has been built from the individual components and executed on the
+open database connection, the returned rows are decoded positionally from
+SQLite values to Grove's runtime \mono{Val} representation, with strict storage
+class checks ensuring that booleans are represented by integer zero or one,
+enums contain a schema-declared underlying value, optional composites are
+absent only when all of its underlying columns are null, and all decoded types
+match their expected storage class. Any partial absence, mismatched storage
+classes, or malformed blobs are reported as data integrity errors annotated
+with the location where they were encountered. Array fields are separately
+decoded from their side tables using prepared statements.
+
+Related fetches evaluate as an SQL join of the target table to the parent table
+using the relationship's declared foreign key and key columns, or through the
+join table in the case of many-to-many relationships. The targets must
+additionally be constrained to the supplied parent row IDs, for which it might
+seem the simplest solution is simply passing a dynamically generated list of
+individual bound parameters \mono{?}, or even embedding them in the SQL string
+itself, resembling this:
+
+\begin{sqlblock}
+SELECT _rowid_, column_a FROM example_table
+WHERE _rowid_ IN (?, ?, ?, ?, ?, ?);
+
+SELECT _rowid_, column_a FROM example_table
+WHERE _rowid_ IN (1001, 1002, 1003, 1004, 1005, 1006);
+\end{sqlblock}
+
+Both of these approaches are unsuitable at a large scale, with the first one
+hitting a fixed SQLite limit, and the other growing the query string
+unconstrainedly. Instead, the backend generates SQL queries which join against
+a virtual table defined using SQLite's module API and controlled directly in
+Rust, explained in further detail in \cref{sec:keys-virtual-table}, to restrict
+the result to the supplied parent keys.
+
+Analogously to an ordinary fetch, pushdown constraint filters and sorting
+parameters are rendered against the target alias. Without a defined window, the
+query orders directly by the target sort and tie-breaker, however when the
+supplied constraints also provide an offset and limit to be applied per parent,
+they cannot be simply rendered as SQLite \mono{LIMIT} and \mono{OFFSET}, as
+that would constrain the total queried set of rows across all parents, instead
+of applying to each parent separately. Therefore, the backend uses SQLite's
+window functions to compute a row number partitioned by parent in a subquery,
+in addition to ordering the rows normally by the target sort keys and
+tie-breaker, then using an outer query to select only the requested slice from
+each parent by filtering over the computed row indices with \mono{WHERE}.
+
+For instance, a request for window of releases for a list of packages might
+originate from a Grove query like this one:
+
+\begin{gqueryblock}
+packages {
+    r = releases
+        .sort_by(version)
+        .skip(10)
+        .take(20)
+        .version
+}
+\end{gqueryblock}
+
+The SQL query generated by the SQLite backend in response to the related
+storage fetch triggered by the \mono{releases} field reference resembles the
+following, with the two \mono{?} occurrences representing the bound parameters
+\mono{10} and \mono{30}, in this order:
+
+\begin{sqlblock}
+SELECT * FROM (
+    SELECT g$f._rowid_, g$f."version", g$k._rowid_ AS g$p,
+           ROW_NUMBER() OVER (
+               PARTITION BY g$k._rowid_
+               ORDER BY g$f.version ASC, g$f._rowid_ ASC
+           ) AS g$rn
+    FROM "releases" AS g$f
+    JOIN "packages" AS g$k ON g$f.package_id = g$k.id
+    JOIN "sqlite_grove_keys" AS g$keys ON g$keys.value = g$k._rowid_
+) WHERE g$rn > ? AND g$rn <= ?
+ORDER BY g$p, g$rn
+\end{sqlblock}
+
+Breaking down this statement, the first thing to note is that the tables and
+some columns are given aliases based on their role in the query:
+\begin{itemize}
+    \item \mono{g\$f} for the table whose rows are to be \textbf{f}etched,
+    \item \mono{g\$k} for the parent table whose keys are \textbf{k}nown,
+    \item \mono{g\$p} for the \textbf{p}arent row's unique ID,
+    \item \mono{g\$rn} for the per-parent \textbf{r}ow \textbf{n}umber.
+\end{itemize}
+
+The inner subquery statement is the primary one, carrying out the \mono{JOIN}s,
+and applying the requested constraints, whereas the outer wrapping query
+applies the per-parent window over the computed row indices. From the fetched
+table \mono{releases}, the requested columns are selected, which is just
+\mono{version} in this case,\footnote{
+  The static liveness analysis will have determined none of \mono{releases}'
+  other columns are used anywhere throughout the query, prompting the executor
+  to pass this information along to the backend in the form of
+  \mono{FetchConstraints}.
+}
+along with the row ID, which is always required for row origin annotation. In
+addition to joining \mono{releases} and \mono{packages} to resolve the related
+fetch itself, an inner join of the \mono{sqlite\_grove\_keys} virtual table
+against the parent table's row IDs is performed, thereby restricting the parent
+rows whose children are being fetched to the supplied set. Over the set of
+target rows, the \mono{ROW\_NUMBER()} window function is applied after
+partitioning by unique parent, and sorting in the requested manner, in this
+case by \mono{version}, assigning each child row an index within its correctly
+ordered partition.
+
+The outer query's purpose is then applying the window constaint by simply
+filtering the results for an index range corresponding to the requested window,
+allowing rows with indices above the \mono{offset} and below the sum of
+\mono{offset} and \mono{limit}.
+
+The \mono{g\$p} column in the final output is of significance, as it is used by
+the backend in order to group the output per parent during decoding, thereby
+separating the batched related fetch into individual results.
+
+\subsubsection{Key supply using a virtual table}
+\label{sec:keys-virtual-table}
+
+The \mono{sqlite\_grove\_keys}\footnote{
+  SQLite reserves the \mono{sqlite\_} table prefix for internal use, making it
+  a suitable choice for this purpose, due to the guarantee that it will never
+  collide with user data.
+}
+table is an eponymous-only,\footnote{
+  SQLite's virtual tables can be materialized by default using the \mono{CREATE
+  VIRTUAL TABLE} syntax, except if during the table's registration through the
+  C API, a null pointer is provided for the \mono{xCreate} function, omitting
+  this ability and making its usage eponymous-only, therefore representing a
+  table-valued function which can only be queried against directly.
+}
+read-only SQLite virtual table with a single integer column, whose backing key
+supply is managed in Rust, only being passed over to SQLite through the virtual
+table interface. The keys are sorted and deduplicated, which allows for more
+optimal scanning, and they are swapped out before a query making use of the
+virtual table is initiated. Each cursor receives a snapshot of the current key
+set, so that every statement execution observes a stable list, even when the
+virtual table, which is registered globally within the database connection, is
+used concurrently.
+
+A primary advantage of using a virtual table to supply the parent keys is one
+of optimization: During statement preparation, SQLite's query planner decides
+how best to evaluate the joins, based on metadata it is able to request through
+the \mono{xBestIndex} virtual table interface. The keys table is able to report
+accurate size and cost estimates for equality lookups over the key column, as
+well as full joins. If equality lookups are determined as the optimal route,
+the custom virtual table implementation is able to use an efficient binary
+search over the sorted key set, which lets SQLite assume logarithmic
+complexity, while joins and scans walk over the sorted keys are reported with
+linear complexity with respect to the key count.
+
+The same virtual table mechanism is used to supply key sets for every kind of
+operations requiring a variable set of keys, including deletion operations, as
+well as foreign key and join table row cleanup.
+
+\subsubsection{SQL statement cache}
+
+The SQLite backend caches generated SQL strings, in combination with making use
+of rusqlite's simple prepared statement cache. The custom cache maps a
+structural fingerprint of the operation for which the SQL statement was
+generated to the generated result. Fingerprinting an operation is implemented
+by hashing its target identifier, requested fields and constraints, with
+structural equality guarding against hash collision. Where parent key sets are
+involved, they are not included in the fingerprint directly, as they are passed
+separately, being swapped into the virtual table storage before executing an
+otherwise fully prepared statement. This shows another advantage of the virtual
+table approach, which keeps generated SQL independent of the concrete key
+values and their count, increasing the practicality of statement reuse.
+However, it would be inefficient for the fingerprint to disregard key set size
+entirely, as that would cause SQLite to reuse a cached prepared statement's
+query plan which it determined to be optimal with the previous virtual table
+cost estimates, when the new key count and cost estimates may be vastly
+different. Fingerprinting therefore discriminates based on key count buckets,
+grouping by powers of four to allow statements to be reused within the
+appropriate order of magnitude.
+
+Caching avoids rebuilding and re-preparing the same SQL statements used with
+the database across the different storage operations repeatedly, which is
+particularly useful for the per-row array side-table queries and for repeated
+metadata and key lookups which are hard to avoid during evaluation of a query.
