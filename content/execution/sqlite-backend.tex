@@ -15,13 +15,14 @@ cardinalities, and relation mappings come from the validated schema the backend
 receives on construction.
 
 Write transactions initiate an immediate transaction over the same SQLite
-connection, satisfying the requirement that reads inside the transaction observe its writes.
-The backend implements the plural operations using optimized batched approaches, such as using bulk multi-row inserts with
+connection, satisfying the requirement that reads inside the transaction
+observe its writes. The backend implements the plural operations using
+optimized batched approaches, such as using bulk multi-row inserts with
 \mono{RETURNING} supplying the assigned row IDs to return.
 
-The CLI's in-memory backend reuses the same \mono{SqliteBackend} over an SQLite
-connection opened to a transient in-memory database.
-% TODO: add reference to cli section
+The CLI's in-memory backend (see \cref{sec:cli-commands}) reuses the same
+\mono{SqliteBackend} over an SQLite connection opened to a transient in-memory
+database.
 
 \subsubsection{Fetching data}
 

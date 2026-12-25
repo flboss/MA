@@ -1,0 +1,57 @@
+% !TeX root = ../../main.tex
+
+\subsection{Command-line interface}
+\label{sec:execution-cli}
+
+Grove provides a command-line binary, wrapping schema and query compilation,
+execution, and output rendering. There are one-shot commands for running or
+checking a query, as well as an interactive mode backed by a persistent
+execution session.
+
+\subsubsection{Commands}
+\label{sec:cli-commands}
+
+The \mono{query} command, taking a path to a schema file, a query, and
+additional options, compiles the schema and query, before opening storage and
+executing the query against the selected backend, rendering the result. Query
+source can be passed inline as a string argument, read from standard input by
+passing \mono{-} or by piping, or read from a file with \mono{--query-file
+<PATH>}.
+
+The \mono{check} command performs a full compilation run of the schema and
+query without opening or requiring any storage backend, printing nothing to
+standard output on success.
+
+The \mono{repl} command starts an interactive session. Invoking the binary with
+a schema argument alone also defaults to launching the REPL.\footnote{
+	A REPL is an interactive shell that \textbf{R}eads user input,
+	\textbf{E}valuates it, \textbf{P}rints the result, and \textbf{L}oops. Other
+	such examples include Python, browser consoles, and SQLite.
+}
+
+Storage is selected with the \mono{--backend <BACKEND>} argument, where the
+currently supported options are \mono{sqlite} (the default) and \mono{memory}.
+The SQLite backend requires a database file provided through \mono{--db
+<PATH>}. If the \mono{--readonly} flag is additionally provided, the database
+is opened as read-only and queries containing mutations are rejected before
+evaluation. When \mono{memory} is selected as the backend, a transient
+in-memory SQLite database is opened and automatically populated with empty
+tables, in order to be schema-conforming. If the \mono{--no-pushdown} debug
+flag is present with either backend, the liveness and operation pushdown
+optimisations described in
+\cref{sec:compilation-liveness,sec:compilation-pushdown} for query and REPL
+execution is temporarily disabled. A full list of CLI arguments and options can
+be obtained by invoking the binary without any arguments.
+
+Compiler diagnostics are written to standard error,\footnote{
+	In the POSIX standard, \mono{stdout} (standard output) carries ordinary
+	program output, which may be machine-readable or piped into further programs,
+	while \mono{stderr} (standard error) is the output channel for diagnostics,
+	logs, and errors, reaching the terminal separately even when \mono{stdout} is
+	piped elsewhere.
+}
+while command-line execution outcomes are additionally distinguished by exit
+status, with exit code \mono{0} indicating a successful command outcome,
+\mono{1} reporting a runtime error during execution, \mono{2} indicating
+invalid CLI usage or argument combinations, and \mono{3} when there are schema
+or query compilation errors.
