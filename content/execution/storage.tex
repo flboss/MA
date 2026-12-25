@@ -155,3 +155,104 @@ mutation.\footnote{
   client's later reads will reflect the write, is also known as
   read-your-writes consistency.
 }
+
+\subsubsection{Canonical scalar encodings}
+\label{sec:scalar-encodings}
+
+Most scalar types map losslessly to native SQLite storage classes as which they
+are represented in storage: \mono{Int} and \mono{Bool} as \mono{INTEGER},
+\mono{Float} as \mono{REAL}, \mono{String} as \mono{TEXT}, and \mono{Bytes} as
+\mono{BLOB}. The exceptions are \mono{Dec}, \mono{Instant}, and
+\mono{Duration}, which have no native SQLite representation that would preserve
+both their exact values and their ordering, requiring them to be encoded in
+another format before being passed to the SQL storage. Grove defines binary
+encodings implemented in the \mono{grove-codec} crate, converting values of
+these types into a lossless binary representation with two especially relevant
+properties:
+
+\begin{itemize}
+  \item Any value that would be considered equal in its native form is
+      represented by identical encoded bytes, meaning whether two binary
+      representations are identical indicates value equality and inequality.
+  \item The encoded values follow a bytewise lexicographic order with respect
+      to their unencoded values, allowing binary bytewise comparison to
+      determine which unencoded value is greater.
+\end{itemize}
+
+With the byte sequences chosen such that lexicographic byte comparison is
+equivalent to numeric or temporal comparison, SQLite is able to perform
+accurate sorting, filtering, and comparisons in pushdown operations over
+columns storing these types as \mono{BLOB}s, with its ordinary blob comparisons
+powered by \mono{memcmp()}.
+
+An encoded \mono{Dec} occupies 13 bytes. Internally, the decimal value being
+encoded consists of a sign, a 96-bit integer mantissa, and a scale in the range
+between 0 and 28, indicating how many decimal places there are, so the
+represented number is \mono{mantissa}~$\cdot 10^{-\mathit{scale}}$. Before
+encoding, the value is initially normalized by removing trailing fractional
+zeros and replacing negative zero with positive zero. A nonzero value with $d$
+mantissa digits and scale $s$ can be written in scientific notation as
+$\bigl(\mathit{mantissa} / 10^{d-1}\bigr) \cdot 10^{\,d-1-s}$, in other terms,
+the value is rewritten such that the significand has exactly one nonzero digit
+before the decimal point. The exponent $e = d - 1 - s$ therefore lies between
+$-28$ and $+28$, and along with the new significand in the range $[1,10)$, is
+used for the further encoding steps.
+
+% TODO: bias footnote
+The significand $s$ is fixed to a consistent length of exactly 29 decimal
+digits by appending zeroes, placing the value in the form $s' \cdot 10^{e}$
+with $1 \le s' < 10$ and 28 fractional digits. The significand consisting of 29
+decimal digits requires 97 bits to represent, since $10^{29}$ slightly exceeds
+$2^{96}$. Aligning the 97-bit significand towards the back of 13 bytes in
+big-endian order, it occupies the first byte's last bit, as well as the
+remaining twelve bytes in full. The seven free bits in the first byte are
+enough to store a sign bit, and the exponent biased by 28 as a six-bit value in
+the range $[0,56]$, thereby representing the full decimal value in 13 bytes.
+Zero has the encoding of \mono{0x80}, followed by twelve zero bytes, placing it
+between the positive and negative ranges. For negative values, all thirteen
+bytes are bitwise complemented, with the first bit indicating a negative value
+when it is \mono{0}.
+
+This arrangement by transforming the value into normalized scientific form and
+placing the exponent before the significand produces a binary representation
+which ensures that bytewise lexicographic order matches numeric order. In
+normalized scientific form, every number with exponent $e$ lies in
+$[10^{e},10^{e+1})$, so every number with a larger exponent is strictly greater
+than every number with a smaller exponent. Because the biased exponent is
+stored ahead of the significand, byte comparison first groups values by
+exponent, only then comparing their significands. Additionally, the fixed
+length padding ensures that within a group of values sharing the same exponent,
+all significands have the same number of digits, such that comparison of their
+big-endian bit patterns yields their values' numeric order. Defining negative
+encodings as the bitwise complement of their positive counterpart, the ordering
+of their magnitudes and significands is reversed, placing negative values below
+zero, with more negative values ordered before less negative ones.
+
+\mono{Instant} and \mono{Duration} share a simpler 12-byte layout, as both are
+represented internally by a 64-bit signed number of whole seconds, and a 32-bit
+unsigned nanosecond remainder, which is always below one second. The first
+eight bytes store the seconds in big-endian order, with bias by flipping the
+sign bit, and the last four bytes encode the nanoseconds in big-endian order
+without any further transformations. This needs no further transformations,
+because the internal temporal values already normalize negative subsecond
+values by subtracting a whole second and representing the difference as a
+non-negative nanosecond remainder, for example converting $-1.5$ seconds to
+$-2$ seconds plus $0.5$ seconds. That way, comparing the seconds first, then
+the nanoseconds is equivalent to comparing the values.
+
+\begin{figure}[H]
+	\centering
+	\input{figures/encoding_layout.tikz}
+	\caption{Lexicographically ordered canonical byte layouts for \mono{Dec} and \mono{Instant}/\mono{Duration}.}
+	\label{fig:encoding-layout}
+\end{figure}
+
+During decoding of \mono{Dec} bytes, the fixed length of each encoding is
+validated, negative values are restored by complementing them, the exponent and
+significand are extracted and their range is checked, and a 96-bit mantissa
+with a scale between 0 and 28 is reconstructed by stripping the trailing zero
+alignment padding and performing the described encoding transformation in
+reverse. Values decoded from the temporal byte layout are checked for a valid
+nanosecond range and a representable total instant or duration range. Malformed
+blobs in any scenario are reported as data integrity errors with the affected
+field context.

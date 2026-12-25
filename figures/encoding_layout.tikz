@@ -1,0 +1,31 @@
+\begin{tikzpicture}[
+		cell/.style={draw=black!70, minimum width=0.48cm, minimum height=0.55cm, inner sep=0pt, font=\ttfamily\tiny, anchor=center},
+		dec0/.style={cell, fill=pink700!32, draw=pink700!75},
+		decn/.style={cell, fill=pink700!12, draw=pink700!60},
+		secs/.style={cell, fill=indigo500!28, draw=indigo500!70},
+		nanos/.style={cell, fill=teal700!22, draw=teal700!65},
+		rowlabel/.style={font=\ttfamily\footnotesize, anchor=east},
+		note/.style={font=\sffamily\scriptsize, text=black!65, align=center},
+	]
+	\foreach \i in {0,...,12} {
+			\ifnum\i=0
+				\node[dec0] (d\i) at (\i*0.48,0) {\i};
+			\else
+				\node[decn] (d\i) at (\i*0.48,0) {\i};
+			\fi
+		}
+	\node[rowlabel] at (-0.5,0) {Dec};
+	\node[note, anchor=north] at (0,-0.38) {sign, biased exponent,\\top significand bit};
+	\node[note, anchor=north] at (3.5,-0.38) {low 96 bits of significand};
+
+	\foreach \i in {0,...,11} {
+			\ifnum\i<8
+				\node[secs] at (\i*0.48,-1.75) {\i};
+			\else
+				\node[nanos] at (\i*0.48,-1.75) {\i};
+			\fi
+		}
+	\node[rowlabel] at (-0.5,-1.75) {Instant / Duration};
+	\node[note, anchor=north] at (1.68,-2.13) {biased seconds\\64 bits};
+	\node[note, anchor=north] at (4.58,-2.13) {nanoseconds\\32 bits};
+\end{tikzpicture}
