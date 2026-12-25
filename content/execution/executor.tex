@@ -121,3 +121,37 @@ Projection output records themselves are constructed without storage origin
 annotations, and reference fields appearing directly in the projected output
 values are resolved only one level deep batched per field, to allow for further
 field navigation.
+
+\subsubsection{Runtime errors}
+\label{sec:execution-errors}
+
+Execution failures are reported as \mono{ExecError}s, which are structured
+differently from the compiler diagnostics used throughout the compilation
+phases, with the possible variants being:
+
+\begin{itemize}
+  \item \mono{Abort} represents a data-dependent failure of an otherwise valid
+      query, caused by an operation with documented abort cases, such as
+      unwrapping \mono{none}, integer overflow under checked arithmetic
+      configuration, division or remainder by zero, or an invalid window bound.
+      It is the only runtime error kind carrying a source span, allowing it to
+      be displayed similarly to a compiler diagnostic relating to a specific
+      source location.
+  \item \mono{Integrity} errors are reported when stored data or storage
+      results violate the schema or another contract, including mismatched
+      storage classes, invalid underlying enum values, malformed encoded blobs,
+      partial absence in composite values, or a set of related rows
+      incompatible with the relationship's cardinality.
+  \item \mono{Storage} indicates storage backend or database connection
+      failures.
+  \item \mono{Internal} reports broken compiler or executor invariants that no
+      input should be able to trigger, indicating a miscompilation or executor
+      bug.
+  \item \mono{ReadOnly} indicates a mutation was attempted in read-only mode or
+      on a read-only connection.
+\end{itemize}
+
+Errors are propagated immediately through evaluation, so that a turn produces
+either a complete result or an error. On error occurrence, the session rolls
+back the transaction and discards the turn's bindings, restoring the last known
+valid state.
