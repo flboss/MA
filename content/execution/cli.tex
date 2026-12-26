@@ -55,3 +55,50 @@ status, with exit code \mono{0} indicating a successful command outcome,
 \mono{1} reporting a runtime error during execution, \mono{2} indicating
 invalid CLI usage or argument combinations, and \mono{3} when there are schema
 or query compilation errors.
+
+\subsubsection{Output formats and diagnostics}
+\label{sec:cli-output}
+
+Result value rendering supports different display modes:
+
+\begin{table}[H]
+	\centering
+	\small
+	\begin{tabular}{|l|p{0.62\linewidth}|}
+		\hline
+		\textbf{Mode}         & \textbf{Description}                                                                    \\
+		\hline
+		\mono{raw}            & Simple context-free linear renderer                                                     \\
+		\mono{inline}         & Schema-aware simple linear renderer                                                     \\
+		\mono{table}          & Tabular formatter (only for flat lists of records/tuples)                               \\
+		\mono{vertical}       & Nesting-optimized human renderer using vertical arrangement                             \\
+		\mono{auto} (default) & Automatic choice between \mono{table}/\mono{vertical}/\mono{inline} based on data shape \\
+		\hline
+	\end{tabular}
+	\caption{Output value formatting modes.}
+	\label{tab:cli-output-modes}
+\end{table}
+
+With the automatic setting enabled, the tabular formatting is selected for
+suitable values, inline for small scalar-like results, and the vertical nesting
+view as the universal default otherwise. \mono{raw} is useful only for its
+machine-readability due to it being very simple and predictable.
+\mono{vertical} is suitable for values of any shape, with special attention put
+into making nested structure visible at a glance.
+% TODO: add vertical renderer example screenshot
+
+Rendering honors configurable limits for total width, defaulting to the
+terminal width, as well as maximum nesting depth, rows, and cell width,
+controlled through CLI flags. Query results are written to standard output,
+unless \mono{--output <PATH>} is given, in which case it is written to the
+indicated file. The \mono{--stats} flag enables phase timings for schema
+compilation, query compilation, and execution, printed to standard error after
+a successful query.
+
+As covered in \cref{sec:compilation-diagnostics}, compiler diagnostics consist
+of labels anchored to specific source locations, a message, optional notes and
+help. In CLI output, Grove's diagnostics as well as runtime aborts are
+converted into the format required for ariadne, a popular diagnostics rendering
+crate, to render the source snippets indicated by the labeled spans along with
+the surrounding information.
+% TODO: add diagnostic example screenshot
