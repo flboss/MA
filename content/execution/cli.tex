@@ -98,7 +98,34 @@ a successful query.
 As covered in \cref{sec:compilation-diagnostics}, compiler diagnostics consist
 of labels anchored to specific source locations, a message, optional notes and
 help. In CLI output, Grove's diagnostics as well as runtime aborts are
-converted into the format required for ariadne, a popular diagnostics rendering
-crate, to render the source snippets indicated by the labeled spans along with
-the surrounding information.
+converted into the format required for ariadne, a popular compiler diagnostics
+rendering crate, to render the source snippets indicated by the labeled spans
+along with the surrounding information in a visually polished way.
 % TODO: add diagnostic example screenshot
+
+\subsubsection{REPL}
+\label{sec:cli-repl}
+
+A REPL session allows the user to enter ordinary queries and receive results in
+an interactive turn-based manner, running on a connected database backed by an
+\mono{ExecSession}, retaining committed \mono{let} bindings in the
+environment's base scope across turns. The persisted bindings are only extended
+after a successful query execution, on error they are left unchanged to allow
+the next turn to resume from the previous state. In the REPL, liveness
+optimization is skipped for \mono{let} bindings, because it cannot be predicted
+to which extend their values will be used in later queries.
+
+Multi-line input is supported through a line editor and accumulated in a buffer
+until it is parseable as a valid query, where the mechanism described in
+\cref{sec:compilation-diagnostics} determines whether the input is complete
+when submitting a line, showing a continuation prompt on a new line if it is
+incomplete yet not invalid. Input history is loaded and saved in the user's
+data directory when available.
+
+The repl recognizes a set of commands prefixed with \mono{.} , covering session
+state like \mono{let} binding management (\mono{.lets}, \mono{.unlet}), schema
+and backend management (\mono{.schema [PATH]}, \mono{.open PATH [SCHEMA]},
+\mono{.close}), query file input (\mono{.read PATH}), and various output
+settings. Switching the database or reloading the schema starts a fresh
+execution session, clearing persisted bindings. A full set of available REPL
+commands can be obtained using \mono{.help}.
