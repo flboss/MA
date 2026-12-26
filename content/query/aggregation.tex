@@ -8,8 +8,8 @@ inherent semantics when the input list is empty, therefore these return an
 optional value so as to keep this scenario distinguishable from a normal
 result. For example, it would be wrong to say the average value in an empty
 list is \mono{0}, or any other value. SQLite returns \mono{NULL} in this
-scenario, whereas Grove represents the result as \mono{?T}, absent if the list
-empty.
+scenario\autocite{sqlite-docs}, whereas Grove represents the result as
+\mono{?T}, absent if the list empty.
 
 \subsubsection{Scalar lists}
 

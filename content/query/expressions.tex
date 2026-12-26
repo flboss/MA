@@ -112,17 +112,18 @@ Division or remainder by zero abort the query.
 
 SQLite, like many SQL engines, applies numeric coercion to mixed numeric
 operands, and coerces overflowing integers into floats, possibly leading to
-heterogenously typed column data when incrementing integers, for example. There
-are no coercion mechanisms in Grove, with all conversions being explicit
-through type casts, described in \cref{sec:query-casts}.
+heterogenously typed column data when incrementing integers, for
+example\autocite{sqlite-docs}. There are no implicit coercion mechanisms in
+Grove, with all conversions being explicit through type casts, described in
+\cref{sec:query-casts}.
 
 \begin{sqlblock}
 SELECT downloads + 1.5 AS adjusted FROM releases;
 \end{sqlblock}
 
-SQLite evaluates this as a real value, due to the right addition operand's type
-and value. In Grove, \mono{downloads + 1.5} is a compile error because
-\mono{Int} and \mono{Dec} do not mix, the operands must instead be cast
+SQLite evaluates this as a real (float) value, due to the right addition
+operand's type and value. In Grove, \mono{downloads + 1.5} is a compile error
+because \mono{Int} and \mono{Dec} do not mix, the operands must instead be cast
 explicitly, as in \mono{(downloads as Dec) + 1.5}.
 
 \subsubsection{Comparison, equality, and membership}

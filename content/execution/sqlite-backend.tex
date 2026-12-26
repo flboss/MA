@@ -7,9 +7,9 @@ The \mono{SqliteBackend} implements the storage traits over a
 rusqlite\footnote{ \mono{rusqlite} is a well-established Rust crate providing
 bindings to SQLite's C API. } connection. On construction it initializes the
 connection by adjusting settings such as SQLite's double-quoted string literal
-fallback and configuring a prepared statement cache, then verifies that the
-live database conforms to the schema in a process described in
-\cref{sec:database-verification}. Additionally, the \mono{sqlite\_grove\_keys}
+fallback and configuring a prepared statement cache\autocite{sqlite-docs},
+then verifies that the live database conforms to the schema in a process
+described in \cref{sec:database-verification}. Additionally, the \mono{sqlite\_grove\_keys}
 virtual table used for key sets is registered. All table and column names,
 cardinalities, and relation mappings come from the validated schema the backend
 receives on construction.
@@ -77,9 +77,10 @@ WHERE _rowid_ IN (1001, 1002, 1003, 1004, 1005, 1006);
 Both of these approaches are unsuitable at a large scale, with the first one
 hitting a fixed SQLite limit, and the other growing the query string
 unconstrainedly. Instead, the backend generates SQL queries which join against
-a virtual table defined using SQLite's module API and controlled directly in
-Rust, explained in further detail in \cref{sec:keys-virtual-table}, to restrict
-the result to the supplied parent keys.
+a virtual table defined using SQLite's module API\autocite{sqlite-docs} and
+controlled directly in Rust, explained in further detail in
+\cref{sec:keys-virtual-table}, to restrict the result to the supplied parent
+keys.
 
 Analogously to an ordinary fetch, pushdown constraint filters and sorting
 parameters are rendered against the target alias. Without a defined window, the

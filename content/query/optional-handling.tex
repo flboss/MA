@@ -76,9 +76,9 @@ some(some(some(1))).flatten()       // some(some(1))
 
 SQLite has its own tools for handling absence modeled with \mono{NULL}, such as
 \mono{COALESCE(...)}, which is a variadic function, returning its first
-non-\mono{NULL} argument. This can be used to declare default values similarly
-to how \mono{.unwrap\_or(expr)} works. This is, however, purely based on
-discipline, with no knowledge or enforcement from the compiler. Grove takes the
-strict and explicit approach, not allowing direct access to a value if its type
-indicates it may be absent, forcing users to handle their edge cases explicitly
-in order to extract the inner value.
+non-\mono{NULL} argument\autocite{sqlite-docs}. This can be used to declare
+default values similarly to how \mono{.unwrap\_or(expr)} works. This is,
+however, purely based on discipline, with no knowledge or enforcement from the
+compiler. Grove takes the strict and explicit approach, not allowing direct
+access to a value if its type indicates it may be absent, forcing users to
+handle their edge cases explicitly in order to extract the inner value.

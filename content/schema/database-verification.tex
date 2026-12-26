@@ -9,12 +9,11 @@ structure is present. This consists of verifying that every modeled table
 exists as an ordinary table (not as a view or virtual table), and every modeled
 column exists. Additionally, any table declared \mono{WITHOUT ROWID} is
 rejected, because Grove's query execution requires reliable row identifiers to
-track row origin for the purpose of mutation operations. Identifiers are
-matched case insensitively, extra tables and columns beyond what is named in
-the schema are allowed, and column order is insignificant. On SQLite, a column
-named \mono{\_rowid\_} is also rejected because it would shadow the rowid
-alias.
-% TODO: add reference to mutations section
+track row origin for the purpose of mutation operations (see
+\cref{sec:query-mutations}). Identifiers are matched case insensitively, extra
+tables and columns beyond what is named in the schema are allowed, and column
+order is insignificant. On SQLite, a column named \mono{\_rowid\_} is also
+rejected because it would shadow the rowid alias\autocite{sqlite-docs}.
 
 Database verification for schema conformity is mostly confined to structure.
 Things like column affinity, constraings including \mono{NOT NULL} and

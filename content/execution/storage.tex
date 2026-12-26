@@ -172,13 +172,13 @@ mutation.\footnote{
 Most scalar types map losslessly to native SQLite storage classes as which they
 are represented in storage: \mono{Int} and \mono{Bool} as \mono{INTEGER},
 \mono{Float} as \mono{REAL}, \mono{String} as \mono{TEXT}, and \mono{Bytes} as
-\mono{BLOB}. The exceptions are \mono{Dec}, \mono{Instant}, and
-\mono{Duration}, which have no native SQLite representation that would preserve
-both their exact values and their ordering, requiring them to be encoded in
-another format before being passed to the SQL storage. Grove defines binary
-encodings implemented in the \mono{grove-codec} crate, converting values of
-these types into a lossless binary representation with two especially relevant
-properties:
+\mono{BLOB}\autocite{sqlite-docs}. The exceptions are \mono{Dec},
+\mono{Instant}, and \mono{Duration}, which have no native SQLite representation
+that would preserve both their exact values and their ordering, requiring them
+to be encoded in another format before being passed to the SQL storage. Grove
+defines binary encodings implemented in the \mono{grove-codec} crate,
+converting values of these types into a lossless binary representation with two
+especially relevant properties:
 
 \begin{itemize}
   \item Any value that would be considered equal in its native form is

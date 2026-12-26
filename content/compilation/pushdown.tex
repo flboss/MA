@@ -110,11 +110,11 @@ non-negative integers, applying an operation updates the pair as shown in
 Operations constraining the end of the windows cause the sorting direction
 associated with each recorded sort key, as well as the backend's tie breaking
 order, to be reversed, since SQL's \mono{LIMIT} and \mono{OFFSET} pagination
-clauses are only able to operate from the front. When further back operations
-follow, the sort order must not be reversed again. When the order has been
-reversed, the executor is instructed to reverse its output once more after the
-backend has supplied it with the correctly constrained rows, so as to restore
-the intended sorting order within the segment.
+clauses are only able to operate from the front\autocite{sqlite-docs}. When
+further back operations follow, the sort order must not be reversed again. When
+the order has been reversed, the executor is instructed to reverse its output
+once more after the backend has supplied it with the correctly constrained
+rows, so as to restore the intended sorting order within the segment.
 
 Some examples of window operations being composed and represented as
 \mono{LIMIT} and \mono{OFFSET} clauses as they would in the SQLite backend are

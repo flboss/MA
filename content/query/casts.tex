@@ -172,11 +172,11 @@ forms, and date-only forms:
 \end{gqueryblock}
 
 Comparable in some ways to Grove's cast operators, SQLite's \mono{CAST(expr AS
-typename)} is a single infallible operation with specific edge cases. For
-example, it silently defaults to zero when encountering an unparseable string
-during an integer cast, which is indistinguishable from it having parsed a
-valid string containing \mono{"0"}, whereas Grove separates infallible
-conversion from fallible parsing:
+typename)} is a single infallible operation with specific edge
+cases\autocite{sqlite-docs}. For example, it silently defaults to zero when
+encountering an unparseable string during an integer cast, which is
+indistinguishable from it having parsed a valid string containing \mono{"0"},
+whereas Grove separates infallible conversion from fallible parsing:
 
 \begin{sqlblock}
 SELECT CAST('not a number' AS INTEGER);     -- 0
