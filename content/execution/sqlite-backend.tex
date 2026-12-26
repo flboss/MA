@@ -4,15 +4,18 @@
 \label{sec:execution-sqlite-backend}
 
 The \mono{SqliteBackend} implements the storage traits over a
-rusqlite\footnote{ \mono{rusqlite} is a well-established Rust crate providing
-bindings to SQLite's C API. } connection. On construction it initializes the
+rusqlite\footnote{
+  \mono{rusqlite} is a well-established Rust crate providing bindings to
+  SQLite's C API.
+}
+connection\autocite{rusqlite-docs}. On construction it initializes the
 connection by adjusting settings such as SQLite's double-quoted string literal
-fallback and configuring a prepared statement cache\autocite{sqlite-docs},
-then verifies that the live database conforms to the schema in a process
-described in \cref{sec:database-verification}. Additionally, the \mono{sqlite\_grove\_keys}
-virtual table used for key sets is registered. All table and column names,
-cardinalities, and relation mappings come from the validated schema the backend
-receives on construction.
+fallback and configuring a prepared statement cache\autocite{sqlite-docs}, then
+verifies that the live database conforms to the schema in a process described
+in \cref{sec:database-verification}. Additionally, the
+\mono{sqlite\_grove\_keys} virtual table used for key sets is registered. All
+table and column names, cardinalities, and relation mappings come from the
+validated schema the backend receives on construction.
 
 Write transactions initiate an immediate transaction over the same SQLite
 connection, satisfying the requirement that reads inside the transaction

@@ -75,13 +75,13 @@ decoded into a byte vector.
 
 Instant and duration literals start with \mono{@} and \mono{\#}, respectively.
 Their components, ranges, and units are validated and converted into an
-internal format backed by Rust's \mono{chrono} crate while scanning. Fractional
-seconds beyond nanosecond precision are rounded with a warning. The two time
-forms \mono{@now} and \mono{@today} are deliberately not resolved at this
-stage, as depend on the time of query execution, which may differ from time of
-compilation, they are therefore emitted as \mono{Now} and \mono{Today(time)} tokens.
-The latter carries an optional time of day when a concrete clock time was
-appended.
+internal format backed by Rust's \mono{chrono} crate\autocite{chrono-docs}
+while scanning. Fractional seconds beyond nanosecond precision are rounded with
+a warning. The two time forms \mono{@now} and \mono{@today} are deliberately
+not resolved at this stage, as depend on the time of query execution, which may
+differ from time of compilation, they are therefore emitted as \mono{Now} and
+\mono{Today(time)} tokens. The latter carries an optional time of day when a
+concrete clock time was appended.
 
 \subsubsection{Context-sensitive tokens}
 
