@@ -85,7 +85,13 @@ view as the universal default otherwise. \mono{raw} is useful only for its
 machine-readability due to it being very simple and predictable.
 \mono{vertical} is suitable for values of any shape, with special attention put
 into making nested structure visible at a glance.
-% TODO: add vertical renderer example screenshot
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.5\linewidth]{figures/vertical-render.png}
+	\caption{Complex example value rendered using the \mono{vertical} renderer.}
+	\label{fig:vertical-render}
+\end{figure}
 
 Rendering honors configurable limits for total width, defaulting to the
 terminal width, as well as maximum nesting depth, rows, and cell width,
@@ -101,7 +107,13 @@ help. In CLI output, Grove's diagnostics as well as runtime aborts are
 converted into the format required for ariadne, a popular compiler diagnostics
 rendering crate, to render the source snippets indicated by the labeled spans
 along with the surrounding information in a visually polished way.
-% TODO: add diagnostic example screenshot
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\linewidth]{figures/diagnostic-render.png}
+	\caption{Rendered compiler diagnostic.}
+	\label{fig:diagnostic-render}
+\end{figure}
 
 \subsubsection{REPL}
 \label{sec:cli-repl}

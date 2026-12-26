@@ -1,0 +1,38 @@
+
+[2m╭[0m [1mpackage [0m:
+[2m┊[0m [2m╭[0m [1mname    [0m: [32m"grove"[0m
+[2m┊[0m [2m┊[0m [1msummary [0m: [32m"A query language"[0m
+[2m┊[0m [2m┊[0m [1mlicense [0m: some([32m"MIT"[0m)
+[2m┊[0m [2m┊[0m [1marchived[0m: [33mfalse[0m
+[2m┊[0m [2m┊[0m [1mmetadata[0m:
+[2m┊[0m [2m┊[0m [2m╭[0m [1mpopularity[0m: some([36m97.5f[0m)
+[2m┊[0m [2m┊[0m [2m╰[0m [1mkeywords  [0m:
+[2m┊[0m [2m┊[0m [2m [0m [2m├─[0m [32m"database"[0m
+[2m┊[0m [2m┊[0m [2m [0m [2m├─[0m [32m"query"[0m
+[2m┊[0m [2m┊[0m [2m [0m [2m└─[0m [32m"language"[0m
+[2m┊[0m [2m╰[0m [1mlatest  [0m:
+[2m┊[0m [2m [0m [2m╭[0m [1mversion   [0m: [32m"0.2.0"[0m
+[2m┊[0m [2m [0m [2m┊[0m [1mchannel   [0m: [34mReleaseChannel::Beta[0m
+[2m┊[0m [2m [0m [2m┊[0m [1mpublished [0m: [35m2026-12-01T08:45:00Z[0m
+[2m┊[0m [2m [0m [2m┊[0m [1myanked    [0m: [2mnone[0m
+[2m┊[0m [2m [0m [2m┊[0m [1msignature [0m: some
+[2m┊[0m [2m [0m [2m┊[0m   [2m╭[0m [1m.0[0m: [32m"ed25519"[0m
+[2m┊[0m [2m [0m [2m┊[0m   [2m┊[0m [1m.1[0m: [35mhex"5f3ac1097b"[0m
+[2m┊[0m [2m [0m [2m┊[0m   [2m╰[0m [1m.2[0m: [35m2026-12-01T08:44:00Z[0m
+[2m┊[0m [2m [0m [2m┊[0m [1mbuild_time[0m: some([35m3m42s[0m)
+[2m┊[0m [2m [0m [2m┊[0m [1mtargets   [0m:
+[2m┊[0m [2m [0m [2m┊[0m [2m├─[0m [34mTarget::LinuxX86_64[0m
+[2m┊[0m [2m [0m [2m┊[0m [2m├─[0m [34mTarget::MacArm64[0m
+[2m┊[0m [2m [0m [2m┊[0m [2m└─[0m [34mTarget::Wasm32[0m
+[2m┊[0m [2m [0m [2m╰[0m [1martifacts [0m:
+[2m┊[0m [2m [0m [2m [0m [2m├─[0m [2m╭[0m [1mfilename  [0m: [32m"grove-linux.tar.gz"[0m
+[2m┊[0m [2m [0m [2m [0m [2m│[0m  [2m┊[0m [1msize_bytes[0m: [36m4829137[0m
+[2m┊[0m [2m [0m [2m [0m [2m│[0m  [2m╰[0m [1mdigest    [0m: [35mhex"7a3f91c4"[0m
+[2m┊[0m [2m [0m [2m [0m [2m└─[0m [2m╭[0m [1mfilename  [0m: [32m"grove.wasm"[0m
+[2m┊[0m [2m [0m [2m [0m [2m [0m  [2m┊[0m [1msize_bytes[0m: [36m612044[0m
+[2m┊[0m [2m [0m [2m [0m [2m [0m  [2m╰[0m [1mdigest    [0m: [35mhex"d2068b5e"[0m
+[2m╰[0m [1madvisory[0m:
+[2m [0m [2m╭[0m [1mid               [0m: [32m"2026-12345"[0m
+[2m [0m [2m┊[0m [1mseverity         [0m: [34mAdvisorySeverity::High[0m
+[2m [0m [2m┊[0m [1mcvss             [0m: some([36m8.1[0m)
+[2m [0m [2m╰[0m [1maffected_releases[0m: [36m3[0m
