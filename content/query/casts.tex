@@ -160,9 +160,9 @@ for \mono{Int} targets instead of truncating, which is primarily meant for
 values which are expected to be integral, or for ones where \mono{.round()},
 \mono{.floor()}, or \mono{.ceil()} has already been applied.
 
-The \mono{as? Instant} conversion accepts RFC 3339 timestamps with a \mono{Z}
-(meaning UTC) or numeric offset, derivative space-separated date and time
-forms, and date-only forms:
+The \mono{as? Instant} conversion accepts RFC 3339 timestamps\autocite{rfc3339}
+with a \mono{Z} (meaning UTC) or numeric offset, derivative space-separated
+date and time forms, and date-only forms:
 
 \begin{gqueryblock}
 "2026-08-24T16:45:15.123Z" as? Instant   // @2026-08-24_16:45:15.123

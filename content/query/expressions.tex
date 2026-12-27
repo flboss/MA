@@ -101,14 +101,14 @@ is always non-negative.
 \mono{Dec} arithmetic is exact within the representable range. Results are
 normalized, and excess significant digits are rounded with banker's rounding.
 True overflow follows the schema's \mono{dec\_arithmetic} policy. \mono{Float}
-uses IEEE-754 arithmetic, additionally with the schema's \mono{float\_checks}
-enabled, a non-finite result aborts the query, otherwise it is allowed to
-propagate according to the standard's rules. Behavior on integer overflow is
-defined by the schema's \mono{int\_arithmetic} setting: set to checked it
-aborts, saturating arithmetic clamps to the representable range, and wrapping
-arithmetic wraps around on overflow. \mono{Instant} and \mono{Duration}
-overflow cause the query to abort. Integer division truncates toward zero.
-Division or remainder by zero abort the query.
+uses standard IEEE-754 arithmetic,\autocite{ieee754} additionally with the
+schema's \mono{float\_checks} enabled, a non-finite result aborts the query,
+otherwise it is allowed to propagate according to the standard's rules.
+Behavior on integer overflow is defined by the schema's \mono{int\_arithmetic}
+setting: set to checked it aborts, saturating arithmetic clamps to the
+representable range, and wrapping arithmetic wraps around on overflow.
+\mono{Instant} and \mono{Duration} overflow cause the query to abort. Integer
+division truncates toward zero. Division or remainder by zero abort the query.
 
 SQLite, like many SQL engines, applies numeric coercion to mixed numeric
 operands, and coerces overflowing integers into floats, possibly leading to

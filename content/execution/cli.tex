@@ -4,8 +4,9 @@
 \label{sec:execution-cli}
 
 Grove provides a command-line binary, wrapping schema and query compilation,
-execution, and output rendering. There are one-shot commands for running or
-checking a query, as well as an interactive mode backed by a persistent
+execution, and output rendering. Command-line arguments are parsed using the
+\mono{clap} crate.\autocite{clap-docs} There are one-shot commands for running
+or checking a query, as well as an interactive mode backed by a persistent
 execution session.
 
 \subsubsection{Commands}
@@ -89,7 +90,7 @@ into making nested structure visible at a glance.
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.5\linewidth]{figures/vertical-render.png}
-	\caption{Complex example value rendered using the \mono{vertical} renderer.}
+	\caption{Complex example query output value rendered using the \mono{vertical} renderer.}
 	\label{fig:vertical-render}
 \end{figure}
 
@@ -128,8 +129,9 @@ the next turn to resume from the previous state. In the REPL, liveness
 optimization is skipped for \mono{let} bindings, because it cannot be predicted
 to which extend their values will be used in later queries.
 
-Multi-line input is supported through a line editor and accumulated in a buffer
-until it is parseable as a valid query, where the mechanism described in
+Multi-line input is supported through a line editor powered by
+rustyline\autocite{rustyline-docs} and accumulated in a buffer until it is
+parseable as a valid query, where the mechanism described in
 \cref{sec:compilation-diagnostics} determines whether the input is complete
 when submitting a line, showing a continuation prompt on a new line if it is
 incomplete yet not invalid. Input history is loaded and saved in the user's

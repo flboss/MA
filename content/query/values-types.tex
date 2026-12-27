@@ -88,9 +88,9 @@ escape sequences are \mono{\textbackslash{}n}, \mono{\textbackslash{}t},
 \mono{\textbackslash{}r}, \mono{\textbackslash{}\textbackslash{}},
 \mono{\textbackslash{}"}, \mono{\textbackslash{}0}, \mono{\textbackslash{}xNN}
 (where \mono{N} is a hexadecimal digit) for ASCII bytes below \mono{0x80}, and
-\mono{\textbackslash{}u\{NNNNNN\}} with a valid Unicode scalar value
-represented by 2--6 hexadecimal digits. Unknown escapes and raw newlines are
-errors.
+\mono{\textbackslash{}u\{NNNNNN\}} with a valid Unicode scalar
+value\autocite{unicode-standard} represented by 2--6 hexadecimal digits.
+Unknown escapes and raw newlines are errors.
 % TODO: unicode escape syntax footnote
 
 \paragraph{Raw bytes} \mono{Bytes}
@@ -105,7 +105,8 @@ Bytes literals are written in either hexadecimal or base64 notation, where the
 \mono{hex} or \mono{b64} prefix determines the type. In hexadecimal payloads,
 the digits are case-insensitive, their count must be even and spaces, tabs, and
 underscores are ignored as visual spacers. Base64 payloads use the standard
-alphabet with strict padding, and unused trailing bits must be zero.
+alphabet with strict padding, and unused trailing bits must be
+zero.\autocite{rfc4648}
 % TODO: base64 footnote (alphabet, padding/trailing)
 
 \paragraph{Booleans} \mono{Bool}
@@ -268,9 +269,8 @@ respective time component as an \mono{Int}, with the exception of
 week starting with Sunday at 0. The Instant can be converted into a "Unix
 timestamp" using \mono{.epoch()}, yielding the number of non-leap seconds since
 the Unix epoch as a \mono{Dec}, and rendered as a \mono{String} timestamp
-according to the RFC 3339 standard with \mono{.to\_rfc3339()}. All values are
-UTC.
-% TODO: rfc3339 footnote
+according to the RFC 3339 standard\autocite{rfc3339} with
+\mono{.to\_rfc3339()}. All values are UTC.
 
 \begin{gqueryblock}
 @2026-08-24_16:45:15.1234.year()      // 2026

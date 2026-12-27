@@ -2,7 +2,7 @@
 
 \section{Foundations}
 
-This chapter introduces some concepts and background theory foundational to the
+This chapter introduces concepts and background theory foundational to the
 language design described in the ones following.
 
 \subsection{The relational model}
@@ -172,34 +172,36 @@ best, and adds little where no hierarchy exists, such data remains flat.
 
 \input{content/foundations/compiler}
 
-\subsection{Rust and SQLite}
+\subsection{Rust}
 
-Rust is a systems programming language. It compiles to native machine code with
-no garbage collector and no runtime, giving control over memory layout and
-performance comparable to C and C++. Its main distinguishing feature is its
-ownership model, checked statically by the borrow checker. Every value has
-exactly one owner, and references to it are either shared and read-only or
-exclusive and mutable. The compiler enforces these rules and rejects programs
-that could read freed memory or race on shared state, resulting in a guarantee
-of memory safety without run-time overhead, as well as rich compiler
-diagnostics from static analysis. Its static type system includes algebraic
-data types and powerful pattern matching, making it ergonomic to model complex
-states and make invalid ones unrepresentable. Rust's package ecosystem, crates,
-its modern and coherent development toolchain, and its consistent performance
-have made it a common choice for infrastructure where both correctness and
-speed matter.
+Rust is a systems programming language.\autocite{rust-book} It compiles to
+native machine code with no garbage collector and no runtime, giving control
+over memory layout and performance comparable to C and C++. Its main
+distinguishing feature is its ownership model, checked statically by the borrow
+checker. Every value has exactly one owner, and references to it are either
+shared and read-only or exclusive and mutable. The compiler enforces these
+rules and rejects programs that could read freed memory or race on shared
+state, resulting in a guarantee of memory safety without run-time overhead, as
+well as rich compiler diagnostics from static analysis. Its static type system
+includes algebraic data types and powerful pattern matching, making it
+ergonomic to model complex states and make invalid ones unrepresentable. Rust's
+package ecosystem, crates, its modern and coherent development toolchain, and
+its consistent performance have made it a common choice for infrastructure
+where both correctness and speed matter.
 
-SQLite is a relational database system in the form of a library and supports
-full SQL\autocite{sqlite-docs}. Applications link it directly and call into it
-through function calls, with the entire database held in a single portable
-file. A query is simply a library call that runs in the caller's process,
-avoiding any external server configuration and network or inter-process
-communication of any kind. Part of its flexibility is how much control host
-code has over the database. Applications can register custom SQL functions,
-including table-valued ones, hook into transactions and updates, and drive
-every step from query preparation to row retrieval through a small C interface
-with bindings in most languages. Its embedded, file-backed and extensible
-nature makes it suitable for programs that need a full database and control
-over it, but do not need to share the database with other consumers through a
-server-based system.
+\subsection{SQLite}
+
+SQLite implements a relational database engine in the form of a library and
+supports full SQL\autocite{sqlite-docs}. Applications link against it directly
+and call into it through function calls, with the entire database held in a
+portable file. A query is simply a library call that runs in the caller's
+process, avoiding any external server configuration and the communication
+overhead from network or inter-process communication of any kind. Part of its
+flexibility is how much control host code has over the database. Applications
+can register custom SQL functions, including table-valued ones, hook into
+transactions and updates, and drive every step from query preparation to row
+retrieval through a small C interface, with bindings in most languages. Its
+embedded, file-backed and extensible nature makes it suitable for programs that
+need a full database and control over it, but do not need to share the database
+with other consumers through a server-based system.
 

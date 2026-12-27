@@ -35,16 +35,18 @@ Grove supports eight different scalar types:
 	\label{tab:scalar-types}
 \end{table}
 
-\mono{Int} is a signed 64-bit integer, while \mono{Float} is an IEEE-754 double
-and therefore not suited to exact decimal quantities. \mono{Dec} is an exact
-decimal with a 96-bit binary significand and a scale between 0 and 28, which
-gives roughly 28.79 decimal digits of precision.
-% TODO: add reference to byte layout description
+\mono{Int} is a signed 64-bit integer, while \mono{Float} is an IEEE-754
+double\autocite{ieee754} and therefore not suited to exact decimal quantities.
+\mono{Dec} is an exact decimal with a 96-bit binary significand and a scale
+between 0 and 28, which gives roughly 28.79 decimal digits of precision. The
+implementation uses the \mono{rust\_decimal} crate's \mono{Decimal} type
+internally,\autocite{rust-decimal-docs} along with a custom binary encoding
+described in \cref{sec:scalar-encodings}.
 
-\mono{String} holds UTF-8 text. \mono{Bytes} represents opaque binary data.
-\mono{Bool} is stored as the integer 0 or 1. \mono{Instant} and \mono{Duration}
-each use a canonical 12-byte encoding whose byte order matches temporal order.
-% TODO: add reference to byte layout description
+\mono{String} holds UTF-8 text\autocite{rfc3629}. \mono{Bytes} represents
+opaque binary data. \mono{Bool} is stored as the integer 0 or 1. \mono{Instant}
+and \mono{Duration} each use a canonical 12-byte encoding described in
+\cref{sec:scalar-encodings} whose byte order matches temporal order.
 
 All declared types in Grove are strict contracts. An underlying database may
 use SQLite's dynamic typing and store any value in any column, but a stored
