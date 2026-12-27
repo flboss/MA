@@ -10,7 +10,7 @@ foreign keys, or join conditions. Queries are type checked internally, as well
 as against the schema before execution, so the executor can assume compatible
 types for all operations.
 
-The language design follows a small set of principles:
+Some of the central language design principles are the following:
 
 \begin{itemize}
 	\item \textbf{Static typing }
@@ -27,8 +27,8 @@ The language design follows a small set of principles:
 	\item \textbf{No surprises }
 	    Implicit features such as type coercion without an explicit cast
 	    operation or implicit collection flattening do not exist, and
-	    functionality that is prone to ambiguity, like method or operator
-	    overloading is avoided.
+	    functionality that is prone to ambiguity, like operator overloading
+	    is avoided.
 	\item \textbf{Composition of expressions }
 	    Apart from top-level statements, any construct is an expression and may
 	    appear wherever its type is permitted. Queries can be freely composed
@@ -39,15 +39,15 @@ The language design follows a small set of principles:
 	    entry points, with fields and relationships to be navigated over.
 	    Foreign keys, join tables, and physical column names stay in the
 	    schema.
-    \item \textbf{Versatile data shape representation }
-        Data is not limited to a tabular structure, any shape from an
-        individual scalar or a linear list to deep and complex nesting
-        consisting of lists, records and tuples can be represented. The
-        different available data types, including the native temporal types
-        \mono{Instant} and \mono{Duration} for points in time and timespans,
-        respectively, and the numeric decimal type \mono{Dec} can be used to
-        represent data in a more natural shape than falling back to String
-        timestamps, for example.
+        \item \textbf{Versatile data shape representation }
+            Data is not limited to a tabular structure, any shape from an
+            individual scalar or a linear list to deep and complex nesting
+            consisting of lists, records and tuples can be represented. The
+            different available data types, including the native temporal types
+            \mono{Instant} and \mono{Duration} for points in time and
+            timespans, respectively, and the numeric decimal type \mono{Dec}
+            can be used to represent data in a more natural shape than falling
+            back to String timestamps, for example.
 \end{itemize}
 
 The following example query collects packages which are not archived, taking
@@ -65,8 +65,8 @@ packages [!archived] {
 
 The above query yields a result value of type \mono{List<\{name: String,
 releases: List<\{version: String, downloads: Int\}>\}>}. A similar query
-written in SQL involves an explicit join and a cannot represent nested
-structure in its flat result:
+written in SQL involves an explicit join and cannot represent nested structure
+in its flat result:
 
 \begin{sqlblock}
 SELECT p.name, r.version, r.downloads
