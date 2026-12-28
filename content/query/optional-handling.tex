@@ -3,29 +3,11 @@
 \subsection{Optional handling}
 \label{sec:query-optional-handling}
 
-Optionals being an explicit value wrapper in the type system, require
+Optionals, being an explicit value wrapper in the type system, require
 type-specific syntax and methods for handling them. Optional chaining, as
 introduced in \cref{sec:optional-chaining}, is one way to work with them by
 operating directly on an inner value, if present. This section covers the
 methods for inspecting, extracting, and transforming optional values.
-
-Grove's optional type \mono{?T} is inspired by existing languages which
-implement algebraic data types for optional values, such as Rust's \mono{Option<T>}:
-\begin{rustblock}
-enum Option<T> {
-    Some(T),
-    None,
-}
-\end{rustblock}
-and Haskell's \mono{Maybe a}:
-\begin{gschemablock}
-data Maybe a
-  = Just a
-  | Nothing
-\end{gschemablock}
-Many of its methods are based on Rust's \mono{Option} API.
-
-\medskip
 
 \mono{.is\_some()} and \mono{.is\_none()} return a \mono{Bool}, indicating
 whether a value is present.
@@ -39,8 +21,8 @@ which warrants aborting.
 evaluates the default expression lazily.
 
 \begin{gqueryblock}
-packages[license.is_some()]
-packages { license = license.unwrap_or("unknown") }
+packages [license.is_some()]
+packages { license = license.unwrap_or("unknown"), ... }
 some(1).unwrap()                    // 1
 (none as ?Int).unwrap()             // abort
 \end{gqueryblock}
@@ -53,7 +35,7 @@ similarly to \mono{map} on lists, \mono{\$} is the unwrapped value in scope for
 the expression:
 
 \begin{gqueryblock}
-packages { forked_from_name = forked_from?.name.map($.to_upper()) }
+packages { UPstream_name = forked_from?.name.map($.to_upper()) }
 some(3).map($ + 1)                  // some(4)
 (none as ?Int).map($ + 1)           // none
 some([1, 2]).map($.len())           // some(2)
@@ -64,7 +46,7 @@ some([1, 2])?.map($ + 1)            // some([2, 3])
 \medskip
 
 \mono{.flatten()} removes exactly one optional layer, similar to how the list
-method with the same name removes one layer of list nesting.
+method with the same name flattens one layer of list nesting.
 
 \begin{gqueryblock}
 some(some(1)).flatten()             // some(1)
@@ -78,7 +60,26 @@ SQLite has its own tools for handling absence modeled with \mono{NULL}, such as
 \mono{COALESCE(...)}, which is a variadic function, returning its first
 non-\mono{NULL} argument\autocite{sqlite-docs}. This can be used to declare
 default values similarly to how \mono{.unwrap\_or(expr)} works. This is,
-however, purely based on discipline, with no knowledge or enforcement from the
-compiler. Grove takes the strict and explicit approach, not allowing direct
+however, purely based on user discipline, with no knowledge or enforcement from
+the compiler. Grove takes the strict and explicit approach, not allowing direct
 access to a value if its type indicates it may be absent, forcing users to
 handle their edge cases explicitly in order to extract the inner value.
+
+\subsubsection{Inspiration}
+
+Grove's optional type \mono{?T} is inspired by existing languages which
+implement two-case data types for optional values, such as Rust's
+\mono{Option<T>}:
+\begin{rustblock}
+enum Option<T> {
+    Some(T),
+    None,
+}
+\end{rustblock}
+and Haskell's \mono{Maybe a}:
+\begin{gschemablock}
+data Maybe a
+  = Just a
+  | Nothing
+\end{gschemablock}
+Many of its methods are based on Rust's \mono{Option} API.

@@ -3,51 +3,49 @@
 \subsection{Design principles}
 \label{sec:query-principles}
 
-A Grove query is written against the typed graph described by the schema. A
-typical query starts at one or more roots and navigates fields and
-relationships declared in the schema, with no access to raw tables, columns,
-foreign keys, or join conditions. Queries are type checked internally, as well
-as against the schema before execution, so the executor can assume compatible
-types for all operations.
+A Grove query is written against the typed graph described by the schema, which
+it enters through roots and traverses through fields and relationships, without
+any direct awareness of its underlying representation. Queries are analyzed and
+type checked internally, as well as against the schema before execution, so
+that the executor can assume compatible types for all operations.
 
-Some of the central language design principles are the following:
+Some of the main language design principles that were pursued are the following:
 
 \begin{itemize}
-	\item \textbf{Static typing }
-	    Field type information is carried in the compiled and verified schema,
-	    with all computed expressions and method results having inferred types.
-	    Any type inconsistencies or invalid operations trigger compilation
-	    errors ahead-of-time.
-	\item \textbf{Explicit absence }
-	    By default, every field is required, with any field that may not be
-	    present carrying an explicit optionality marker on the type level.
-	    Explicitly handling these optional values according to the intended
-	    semantics is responsibility of the query through specialized syntax,
-	    avoiding implicit behavior.
-	\item \textbf{No surprises }
-	    Implicit features such as type coercion without an explicit cast
-	    operation or implicit collection flattening do not exist, and
-	    functionality that is prone to ambiguity, like operator overloading
-	    is avoided.
-	\item \textbf{Composition of expressions }
-	    Apart from top-level statements, any construct is an expression and may
-	    appear wherever its type is permitted. Queries can be freely composed
-	    of valid expressions, following no predetermined shape or template.
-	\item \textbf{Storage abstraction }
-	    The surface exposed through the query language is free from underlying
-	    database backend implications. The visible graph consists of roots as
-	    entry points, with fields and relationships to be navigated over.
-	    Foreign keys, join tables, and physical column names stay in the
-	    schema.
-        \item \textbf{Versatile data shape representation }
-            Data is not limited to a tabular structure, any shape from an
-            individual scalar or a linear list to deep and complex nesting
-            consisting of lists, records and tuples can be represented. The
-            different available data types, including the native temporal types
-            \mono{Instant} and \mono{Duration} for points in time and
-            timespans, respectively, and the numeric decimal type \mono{Dec}
-            can be used to represent data in a more natural shape than falling
-            back to String timestamps, for example.
+    \item \textbf{Strict static typing } Field type information is carried in
+        the compiled and verified schema, with all computed expressions and
+        method results having inferred or explicitly specified types. Any type
+        inconsistencies or invalid operations trigger compilation errors ahead
+        of time.
+    \item \textbf{Explicit absence } Any value that may not be present must
+        explicitly declare optionality on the type level, with every field
+        being required by default. Explicitly handling these optional values to
+        access the inner value if present and follow the intended behavior is
+        responsibility of the query through specialized syntax, avoiding
+        implicit behavior (see \cref{sec:query-optional-handling}).
+    \item \textbf{Avoiding surprises } Implicit features such as type coercion
+        without an explicit cast operation or implicit collection flattening
+        are not supported, functionality that is prone to ambiguity, like
+        operator overloading is avoided, and consistency in semantics
+        throughout is a design goal.
+    \item \textbf{Composition of expressions } Apart from top-level statements,
+        any construct is an expression and may appear wherever its type is
+        permitted. Queries can be freely composed of valid expressions,
+        following no predetermined shape or template.
+    \item \textbf{Storage abstraction } The surface exposed through the query
+        language is free from direct underlying database backend implications,
+        with foreign keys, join tables, the mapping to physical columns and
+        tables confined to the declarations of the graph components in the
+        schema.
+    \item \textbf{Versatile data shape representation } Data is not limited to
+        a tabular structure, any shape from an individual scalar or a linear
+        list to arbitrarily deep and complex nesting consisting of lists,
+        records and tuples can be represented. The different available data
+        types, including the native temporal types \mono{Instant} and
+        \mono{Duration} for points in time and timespans, respectively, and the
+        numeric decimal type \mono{Dec} can be used to represent data in a more
+        native or precise way than falling back to String timestamps, for
+        example.
 \end{itemize}
 
 The following example query collects packages which are not archived, taking
@@ -65,8 +63,8 @@ packages [!archived] {
 
 The above query yields a result value of type \mono{List<\{name: String,
 releases: List<\{version: String, downloads: Int\}>\}>}. A similar query
-written in SQL involves an explicit join and cannot represent nested structure
-in its flat result:
+written in SQL involves an explicit join, omits structural guarantees and
+cannot natively represent nested structure in its flat result:
 
 \begin{sqlblock}
 SELECT p.name, r.version, r.downloads

@@ -6,27 +6,27 @@
 Some list methods have variants with and without a key expression parameter.
 The variant with no argument performs its operation with the list element
 values themselves, whereas the ones with a key argument perform the operation
-based on a derived value. In methods with different variants, the method name
-suffix states which group the method belongs to. Methods ending in
+based on a derived value. In methods with differing variants, the method name
+suffix states which group a particular method belongs to. Methods ending in
 \mono{\_over} evaluate the key expression parameter and return a value computed
 from those results, as in \mono{sum\_over} and \mono{avg\_over} (see
-\cref{sec:query-aggregation}). Methods ending in \mono{\_by} evaluate the key
-expression but return or operate on the original elements, as in
+\cref{sec:query-aggregation}), whereas ones ending in \mono{\_by} evaluate the
+key expression but return or operate on the original elements, as in
 \mono{max\_by}, \mono{min\_by}, \mono{group\_by}, \mono{unique\_by}, and
 \mono{sort\_by} (see
 \cref{sec:query-collection-unique-grouping,sec:query-aggregation,sec:query-sorting-window}).
 
 \subsubsection{Map}
 
-\mono{.map(expr)} transforms every element of a list using the expression
-passed in. It always binds \mono{\$} to the current element being evaluated,
+\mono{.map(expr)} transforms every element of a list using the provided
+expression. It always binds \mono{\$} to the current element being evaluated,
 even over record lists:
 
 \begin{gqueryblock}
 [1, 2, 3].map($ * 2)              // [2, 4, 6]
 [(5, true), (4, false), (2, true)].map(
     if $.1 { some($.0) } else { none }
-) // [some(5), none, some(2)]
+)                                 // [some(5), none, some(2)]
 \end{gqueryblock}
 
 Should a method with element-wise scope entries be used inside the scope of
@@ -58,7 +58,7 @@ first-seen key order and preserving element order within each group.
 [3, 2, 1].is_unique()                          // true
 ["hello", "world", "abc"].unique_by($.len())   // ["hello", "abc"]
 packages.unique_by(name)
-releases.group_by(channel)
+packages.map($.releases.group_by(channel))
 [1, 2, 3, 4].group_by($ mod 2)                 // [[1, 3], [2, 4]]
 \end{gqueryblock}
 
@@ -79,7 +79,8 @@ GROUP BY channel;
 \end{sqlblock}
 
 \begin{gqueryblock}
-releases.group_by(channel).map($.len())    // List<Int>
+releases.group_by(channel)       // List<List<Release>>
+        .map($.len())            // List<Int>
 \end{gqueryblock}
 
 The SQL query collapses each group into one row containing only the key and the
@@ -101,7 +102,7 @@ example through just another list operation.
 	\item \mono{.join(sep)} concatenates all elements of a \mono{List<String>}
 		with a separator. An empty list yields an empty string.
 	\item \mono{.extend(other)} appends another list.
-	\item \mono{.contains(value)} tests membership by equality.
+	\item \mono{.contains(needle)} tests membership by equality.
 \end{itemize}
 
 \begin{gqueryblock}

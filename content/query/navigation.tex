@@ -6,9 +6,9 @@
 \subsubsection{Field navigation}
 
 Navigation over record fields uses \mono{.} , which is defined as a postfix
-operation on either a record value or a \mono{List<R>} with inner record
-values. The result's cardinality depends on whether the input is a single
-record or a collection of them.
+operation on either a record value or a list with inner record values. The
+result cardinality depends on whether the input is a single record or a
+collection of them.
 
 \begin{table}[H]
 	\centering
@@ -22,11 +22,11 @@ record or a collection of them.
 		\mono{packages.releases}                         & \mono{List<List<Release>>} \\
 		\mono{packages.releases.flatten()}               & \mono{List<Release>}       \\
 		\mono{packages.forked\_from}                     & \mono{List<?Package>}      \\
-		\mono{(\{name = "grove", downloads = 42\}).name} & \mono{String}              \\
-		\mono{(\{inner = \{value = 1\}\}).inner.value}   & \mono{Int}                 \\
+		\mono{\{name = "grove", downloads = 123\}.name}  & \mono{String}              \\
+		\mono{\{inner = \{value = 1\}\}.inner.value}     & \mono{Int}                 \\
 		\hline
 	\end{tabular}
-	\caption{Navigation shapes and their resulting cardinality.}
+	\caption{Navigation shapes and their resulting types.}
 	\label{tab:navigation}
 \end{table}
 
@@ -37,28 +37,28 @@ each inner list corresponds to one package. Navigation over a single record
 simply accesses the named field's value.
 
 The list method \mono{.flatten()} converts from any \mono{List<List<T>>} value
-to a \mono{List<T>} by joining all inner lists together, removing exactly one
+to a \mono{List<T>} by joining all inner lists together, flattening exactly one
 level of list nesting.
 
 To write a similar operation in SQL, joins would be used to represent field
-navigation across a relationship endpoint, flattening the result: joining
-packages and releases produces one row per package-release pair and repeats the
-package data. Grove navigation preserves the hierarchy, and flattening is
+navigation across a relationship endpoint, automatically flattening the result.
+For instance, joining \mono{packages} and \mono{releases} produces one row per
+package-release pair and repeats the package data instead of releases as nested
+collections. Grove navigation preserves the hierarchy, and flattening is
 explicit.
 
 \subsubsection{Optional chaining}
 \label{sec:optional-chaining}
 
 The optional-chaining variation of the \mono{.} operator is \mono{?.}, wherein
-the number of leading \mono{?}s signifies the depth, such as \mono{??.} for two
-optional layers, and \mono{????.} for four.
+the number of leading question marks signifies the depth, such as \mono{??.}
+for two optional layers, and \mono{????.} for four.
 
 For depth \mono{N}, if the base has at least \mono{N} direct optional wrappers,
-exactly these layers are unwrapped exactly, the field, tuple, or method
-operation is performed on the inner value, and the result is re-wrapped in
-\mono{N} optional layers. If any of the optional layers to be unwrapped is
-absent, the operation is skipped and the already-present outer layers are
-preserved.
+exactly these layers are unwrapped, the field, tuple, or method operation is
+performed on the inner value, and the result is re-wrapped in \mono{N} optional
+layers. If any of the optional layers to be unwrapped is absent, the operation
+is skipped and any outer present layers are preserved.
 
 \begin{gqueryblock}
 some({ name = "grove" })?.name                // some("grove")

@@ -6,19 +6,19 @@
 Grove has two explicit type conversion operators: \mono{as} for infallible
 casts and type annotations, as well as \mono{as?} for fallible casts. Other
 than with explicit operations like these, values are never implicitly coerced
-into another type. Both operators belong to the postfix group and bind tighter
+into another type. Both operators belong to the postfix group, binding tighter
 than binary and unary operators.
 
 \subsubsection{The \mono{as} operator}
 
 \mono{as} can follow any standard expression and accepts a type expression on
 its right side. Type expressions exist in parallel to normal value expressions
-and can be used to represent any valid query type, recursively composed of
+and can be used to represent any valid query type, recursively composed of the
 following kinds, where \mono{T} and \mono{U} signify any other type expression
 and an ellipsis (\mono{...}) signifies a repeating pattern:
 
 \begin{enumerate}
-	\item Scalar types: \mono{Int}, \mono{Dec}, \mono{Float}, \mono{Bool}, \mono{String}, \mono{Bytes}, \mono{Duration} and \mono{Instant}
+	\item Scalar type keywords: \mono{Int}, \mono{Dec}, \mono{Float}, \mono{Bool}, \mono{String}, \mono{Bytes}, \mono{Duration} and \mono{Instant}
   \item \mono{?T} for optionals
   \item \mono{List<T>} for lists
   \item \mono{(T, U, ...)} for tuples
@@ -27,31 +27,30 @@ and an ellipsis (\mono{...}) signifies a repeating pattern:
 \end{enumerate}
 
 All of the composite types nest the same way to any depth, which includes
-optionals. For example, \mono{??String} and \mono{?List<Int>} are valid type
-expressions. The remaining three composite types require at least one element,
-or exactly one in the case of \mono{List<T>}, to be valid. Record fields are
+optionals. For example, \mono{??String} and \mono{?List<\{z: Int\}>} are valid
+type expressions. The composite types require at least one element, or exactly
+one in the case of \mono{List<T>} and \mono{?T}, to be valid. Record fields are
 order-insensitive, for example the type expressions \mono{\{i: Int, s:
 String\}} and \mono{\{s: String, i: Int\}} represent the same type.
-% TODO: optional similar rust/haskell footnote (or elsewhere)
 
 \subsubsection{Type annotations}
 
-When the type of the expression preceding \mono{as} has parts which could not
-be inferred from the value itself or any of the surrounding context, a type
-expression after \mono{as} can resolve this ambiguity by providing the
-expression's full intended type. This use of \mono{as} is called a type
-annotation, which is consumed at compile time to allow the type checker to
-verify otherwise ambiguous queries and does not trigger a runtime type
-conversion. An expression cannot be annotated with a type that contradicts any
-of the known facts from the expression's environment. For instance, an empty
-array \mono{[]} is determined to be of type \mono{List<T>} during semantic
-analysis, but without additional context the inner type \mono{T} cannot be
-determined. In this scenario, a type annotation can resolve the ambiguity.
-However, if the empty array was instead inside a construct that helped infer
-the inner type, such as a conditional, whose branches must be of the same type,
-\mono{T} is no longer ambiguous and the type annotation is no longer needed, or
-it must provide information consistent with what the compiler is already aware
-of.
+When the type of the expression preceding \mono{as} could not be fully inferred
+from the value itself or any of the surrounding context, a type expression
+after \mono{as} can resolve this ambiguity by providing the expression's full
+intended type. This use of \mono{as} is called a type annotation, which is
+consumed at compile time to allow the type checker to verify otherwise
+ambiguous queries and does not trigger a runtime type conversion. An expression
+cannot be annotated with a type that contradicts any of the known facts from
+the expression's environment. For instance, an empty array \mono{[]} is
+determined to be of type \mono{List<T>} during semantic analysis, but without
+additional context the inner type \mono{T} cannot be determined. In this
+scenario, a type annotation can resolve the ambiguity. However, if the empty
+array was instead inside a construct that helped infer the inner type, such as
+a conditional, about which the type checker is aware that the branches must be
+of the same type, \mono{T} is no longer ambiguous and the type annotation is no
+longer needed, or it must provide information consistent with what the compiler
+is already aware of.
 
 \begin{gqueryblock}
 // ambiguous
@@ -115,10 +114,10 @@ others as detailed in \cref{sec:scalar-methods}.
 \subsubsection{Fallible casts}
 
 As the fallible counterpart to \mono{as}, \mono{as?} performs a fallible
-conversion and therefore always returns an optional value. When a conversion is
-unsuccessful, the return value is simply \mono{none}. This enables conversions
-like parsing a string into another type and numeric conversions that do not
-clamp to the target type's representable range.
+conversion and therefore always returns an optional value, evaluating to
+\mono{none} when a conversion is unsuccessful. This enables conversions like
+parsing a string into another type and numeric conversions that do not clamp to
+the target type's representable range.
 
 \begin{gqueryblock}
 "42" as? Int             // some(42)
@@ -132,12 +131,12 @@ clamp to the target type's representable range.
 		\hline
 		\textbf{From}               & \textbf{To}    & \textbf{Behavior}                                    \\
 		\hline
-		\mono{String}               & \mono{Int}     & strict parse                                         \\
-		\mono{String}               & \mono{Float}   & strict parse; checked finite                         \\
-		\mono{String}               & \mono{Dec}     & strict parse                                         \\
+		\mono{String}               & \mono{Int}     & strict numeric parse                                 \\
+		\mono{String}               & \mono{Float}   & strict numeric parse; checked finite                 \\
+		\mono{String}               & \mono{Dec}     & strict numeric parse                                 \\
 		\mono{String}               & \mono{Bool}    & \mono{true}/\mono{false}, case-insensitive           \\
 		\mono{String}               & \mono{Instant} & accepted timestamp forms (see below)                 \\
-		\mono{Int}                  & \mono{Bool}    & only \mono{0} and \mono{1}                           \\
+		\mono{Int}                  & \mono{Bool}    & \mono{0} or \mono{1}                                 \\
 		\mono{Bytes}                & \mono{String}  & valid UTF-8 only                                     \\
 		\mono{Float}                & \mono{Int}     & finite, no fractional component, in \mono{i64} range \\
 		\mono{Dec}                  & \mono{Int}     & no fractional component, in \mono{i64} range         \\
@@ -153,20 +152,15 @@ The fallible cast result and target type is wrapped in an optional as part of
 the conversion, which is a property of every \mono{as?} cast and therefore does
 not need to be expressed as part of the written conversion target type. Unlike
 with infallible casts using \mono{as}, type annotations in the form of no-op
-target types are therefore inexpressible and not allowed with \mono{as?}.
-
-Unlike infallible casts, strict numeric conversions reject fractional values
-for \mono{Int} targets instead of truncating, which is primarily meant for
-values which are expected to be integral, or for ones where \mono{.round()},
-\mono{.floor()}, or \mono{.ceil()} has already been applied.
+target types are inexpressible and not allowed with \mono{as?}.
 
 The \mono{as? Instant} conversion accepts RFC 3339 timestamps\autocite{rfc3339}
-with a \mono{Z} (meaning UTC) or numeric offset, derivative space-separated
-date and time forms, and date-only forms:
+with a \mono{Z} suffix (denoting UTC) or numeric offset, derivative
+space-separated date and time forms, and date-only forms:
 
 \begin{gqueryblock}
 "2026-08-24T16:45:15.123Z" as? Instant   // @2026-08-24_16:45:15.123
-"2026-08-24T16:45:56+02:00" as? Instant  // @2026-08-24_14:45
+"2026-08-24T16:45+02:00" as? Instant     // @2026-08-24_14:45
 "2026-08-24 12:34:56" as? Instant        // @2026-08-24_12:34:56
 "2026-08-24" as? Instant                 // @2026-08-24
 \end{gqueryblock}

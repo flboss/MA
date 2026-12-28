@@ -6,10 +6,10 @@
 \subsubsection{Sorting}
 
 Similarly to aggregation, there exist keyed and keyless variants of the sorting
-methods. The keyless sorts are applicable when the list element type has a
-defined order, which includes all scalar types and tuples of ordered elements.
-\mono{.sort()} and \mono{.sort\_asc()} sort in ascending order, and
-\mono{.sort\_desc()} sorts descending. All supported sorts are stable.
+methods, with the keyless sorts being applicable only when the list element
+type has a defined order. \mono{.sort()} and \mono{.sort\_asc()} sort in
+ascending order, and \mono{.sort\_desc()} sorts descending. All supported sorts
+are stable.
 
 \begin{gqueryblock}
 [3, 1, 2].sort()                       // [1, 2, 3]
@@ -28,7 +28,9 @@ overridden for one key using a \mono{asc} or \mono{desc} prefix.
 packages.sort_by(releases.min_by(published).published)
 packages.sort_desc_by(releases.sum_over(downloads), asc name)
 packages.sort_asc_by(archived, name)
-releases.sort_by(channel as String)
+releases.sort_by(
+    version.split(".").first().map($ as? Int).flatten().unwrap_or(0)
+)
 [7, 25, 3, 52, 2, 22].sort_by($ % 4)    // [52, 25, 2, 22, 7, 3]
 [
   [31, 9, 4],
@@ -53,9 +55,9 @@ sequentially in source order.
 	\item \mono{.take(n)} retains the first \mono{n} elements and discards the rest;
 	  \mono{.take\_back(n)} discards everything except the last \mono{n}.
 	\item \mono{.first()}, \mono{.last()}, and \mono{.nth(n)} discard everything
-	  except one element and return an optional value. \mono{nth} takes a
+	  except one element and return an optional single value. \mono{nth} takes a
 	  zero-based index and supports negative indices, counting from the back.
-	\item \mono{.reverse()} reverses the list.
+	\item \mono{.reverse()} reverses the list element order.
 \end{itemize}
 
 Negative bounds for \mono{take}, \mono{skip}, \mono{take\_back}, and
@@ -63,7 +65,7 @@ Negative bounds for \mono{take}, \mono{skip}, \mono{take\_back}, and
 larger than the input list length, the operation is treated as if \mono{n} was
 exactly equal to the list length. The \mono{\_back}-suffixed variants produce
 identical results as reversing the list, applying the standard front variant,
-and reversing again, they return a slice of the original list with the elements
+and reversing again. They return a slice of the original list with the elements
 in their original order.
 
 \begin{gqueryblock}
@@ -86,8 +88,9 @@ numbers.nth(20)                 // none
 numbers.reverse()               // [8, 7, 6, 5, 4, 3, 2, 1]
 \end{gqueryblock}
 
-Any operation after a window constraint sees only the remaining elements,
-with no way to expand the window again and bring back elements that were discarded.
+Only the remaining elements are available to any further operation after a
+window constraint, with no way to expand the window again and bring back
+elements that were discarded earlier in the sequence.
 
 SQL exposes sorting and pagination as fixed clauses applied at the end of a
 query, whereas Grove windows compose as ordinary methods with the other list
