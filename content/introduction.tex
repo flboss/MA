@@ -8,49 +8,49 @@ the vast majority of interactions with them occur. SQL is mature, used by many
 highly optimized database engines, and remarkably capable, but its design dates
 back to the early 1970s.\autocite{chamberlinboyce1974} Similarly to what could
 be said about other long-time defaults in their field introduced in the 1970s
-and 1980s, such as \LaTeX~for typesetting or C as a low-level systems
-programming language, it is extensively used, having proved itself in practical
-application over several decades, and hard to replace, while its pseudo-English
-syntax as well as its handling of types and absent values are reflective of an
-earlier era. Grove is a statically typed query language aiming for more modern
-design principles and feel. It uses syntax familiar from other contemporary
-programming languages, including expressions, method calls, \mono{let}
-bindings, and \mono{if}-conditionals, instead of basing its grammar on that of
-the English language, and combines it with a strict type system, while
-verifying queries against a declared schema before execution, catching type
-errors, invalid operations, and many accidental mistakes at compile time
-instead of at runtime.
+and 1980s, such as \LaTeX~for typesetting scientific and mathematical documents
+or C as a low-level systems programming language, it is extensively used,
+having proved itself in practical application over several decades, and hard to
+replace, while its pseudo-English syntax as well as its handling of types and
+absent values are reflective of an earlier era. Grove is a statically typed
+query language aiming for more modern design principles and feel. It uses
+syntax familiar from other contemporary programming languages, including
+expressions, method calls, \mono{let} bindings, and \mono{if}-conditionals,
+instead of basing its grammar on that of the English language, and combines it
+with a strict type system, through which queries are verified against a
+declared schema before execution, catching type errors, invalid operations, and
+many accidental mistakes at compile time instead of at runtime.
 
 The data model Grove queries are written against also differs from the flat
 table model of relational databases (\cref{sec:relational-model}), representing
 the underlying relational storage as a hierarchical ownership graph, instead of
 exposing tables and arbitrary joins directly. Declared roots serve as query
-entry points and ownership anchors, with every record owning its child record
+entry points and ownership anchors, with records owning their child records
 when related through owning relationships, while non-owning relationships form
 connections between records across that hierarchy without one owning the other
-(see \cref{sec:data-model,sec:relationships}). This preserves the flexibility
-of arbitrary relational links, while making the common hierarchical structure
-of data explicit and more natural to navigate. A schema, written in Grove's
-separate schema language syntax, describes a database's graph, mapping it onto
-the underlying relational tables, while the query language operates exclusively
-on storage data in the form of records, nested collections, and relationships,
-which are abstractions over the corresponding tables and joins in the
-underlying database (\cref{sec:query}).
+(see \cref{sec:data-model,sec:relationships}). This preserves most of the
+flexibility of arbitrary relational links, while making the common hierarchical
+structure of data explicit and more natural to navigate. A schema, written in
+Grove's separate schema language syntax, describes a database's graph, mapping
+it onto the underlying relational tables, while the query language operates
+exclusively on storage data in the form of records, nested collections, and
+relationships, which are abstractions over the corresponding tables and joins
+in the underlying database (\cref{sec:query}).
 
 This project does not implement a new data storage engine, doing so is
 deliberately left out of scope. Existing relational database engines are mature
 and well optimized, so Grove uses them as its storage backend, currently
-supporting SQLite (see \cref{sec:execution-sqlite-backend}). The implementation
-instead focuses on the language and compiler, as well as on optimizing the
-interactions between the executor and its storage backend, for example through
-operation pushdown planning (\cref{sec:compilation-pushdown}). An important
-objective is also compatibility with existing databases, which is why the data
-model and schema mechanism are designed around relational databases acting as
-the underlying storage, including verification of the opened database for
-schema conformity (\cref{sec:database-verification}). Due to the limited
-timeframe as a Matura project, the feasible aim is a fully functional language
-implementation prototype, with extensive optimization, production hardening and
-maturity beyond its scope.
+supporting SQLite (see \cref{sec:execution-storage,sec:execution-sqlite-backend}).
+The implementation instead focuses on the language and compiler, as well as on
+optimizing the interactions between the executor and its storage backend, for
+example through operation pushdown planning (\cref{sec:compilation-pushdown}).
+An important objective is also compatibility with existing databases, which is
+why the data model and schema mechanism are designed around relational
+databases acting as the underlying storage, including verification of the
+opened database for schema conformity (\cref{sec:database-verification}). Due
+to the limited timeframe as a Matura project, the feasible aim is a fully
+functional language implementation prototype, where extensive optimization,
+production hardening and maturity are beyond its scope.
 
 \subsection{Code repository}
 \label{sec:repository}
@@ -59,17 +59,17 @@ The project source code is available at \url{https://github.com/flboss/grove}.
 
 It comprises roughly 46'000 lines of Rust, counting the extensive unit test
 coverage of all subsystems, making it impossible to cover every module in these
-chapters, which instead presents selected mechanisms and higher level design in
+chapters, which instead present selected mechanisms and higher level design in
 detail. All components are written by hand in Rust, with their dependency
 footprint kept small, as opposed to making use of a parser generator library to
-generate the parser from a grammar, for example. The repository README contains
-instructions for building and running the command-line tool.
+generate the parser from a formal grammar, for example. The repository README
+contains instructions for building and running the command-line tool.
 
 \subsection{Project name}
 \label{sec:project-name}
 
 Grove is named after the English word for a small group of trees growing close
-together. This name was chosen because the data model is approximately a group
+together. This name was chosen because the data model is built around a group
 of interconnected tree graphs, with declared roots and owning relationships
 forming hierarchies, while non-owning relationships link the distinct trees
 into a connected graph.
