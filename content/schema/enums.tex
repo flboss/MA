@@ -39,19 +39,10 @@ enum AdvisorySeverity {
 
 All variants of one enum must use the same underlying type. Variant names and
 underlying values must be unique within the enum, and an enum must have at
-least one variant. Enum names share one namespace with struct names. An enum is
-a value type and can be used anywhere a scalar type can.
-
-A field of enum type occupies one column storing the underlying scalar. On
-read, Grove verifies adherence of the stored value to one of the declared enum
-variants. An unknown value triggers a data integrity error. Enum values are
-nominal, meaning \mono{ReleaseChannel::Stable} is of a distinct type from the
-string value \mono{"stable"}, and two different enum types are not
-interchangeable, even if they share the same underlying value and/or variant
-name. Enum values can be cast to their underlying \mono{Int} or \mono{String}
-values at runtime.
-
-Declared enums are used in schema components like any other value type:
+least one variant. Enum names share the same namespace with struct names. An
+enum is a value type and can be used anywhere a scalar type can, with the
+purpose of representing columns for which the underlying database only defines
+a specific set of valid values as explicit type variants.
 
 \begin{gschemablock}
 struct Release {
@@ -62,3 +53,12 @@ struct Advisory {
     severity: AdvisorySeverity,
 }
 \end{gschemablock}
+
+A field of enum type occupies one column storing the underlying scalar. On
+read, adherence of the stored value to one of the declared enum variants is
+verified, with an unknown value triggering a data integrity error. Enum types
+are nominal, therefore \mono{ReleaseChannel::Stable} is of a distinct type from
+the string value \mono{"stable"}, and two different enum types are not
+interchangeable, even if they share the same underlying value and/or variant
+name. Enum values can be cast to the \mono{Int} or \mono{String} value they
+represent at runtime, described with type casts in \cref{sec:query-casts}.

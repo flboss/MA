@@ -6,40 +6,43 @@
 Grove works on top of relational storage by mapping an existing relational
 database onto a typed graph, with queries being written against that graph
 rather than against relational tables directly. The mapping is expressed in a
-dedicated schema language and conventionally stored in a file named after the
+dedicated schema language and stored in a file conventionally named after the
 database and ending in \mono{.gschema}, which is the only place where the
 physical database is described. Tables, columns, foreign keys, and join tables
-are named there, while the query language navigates the resulting roots,
-structs, and their fields through their declared relationships. The schema is
+are named there, while the query language navigates the abstract roots,
+structs, and their fields through declared relationships. The schema is
 compiled and verified against the database when a process starts, and
 subsequently kept in memory. Grove has no data-shaping facilities equivalent to
 SQL's DDL, such modifications are to be applied directly on the underlying
 database and reflected in an updated schema. The schema mapping is descriptive,
 stating how existing storage is to be interpreted.
 
-The graph expressed by a Grove schema consists of structs as its nodes, and its
-edges are relationships between them. A struct describes the shape of one row
-in the underlying storage as a set of named, typed fields, some of which hold
-values, others refer to further structs. Roots are the entry points into the
-graph, where every queries' storage access originates. All other data is
-reachable through relationships eventually terminating in a root. Relationships
-come in two broad kinds. Owning relationships encode hierarchy, arranging
-structs into trees, with each struct being owned by at most one parent, and
-they are the model's main way of expressing containment. Non-owning
-relationships connect structs which are already integrated into the ownership
-graph. They are able to point across roots or back into the same hierarchy,
-without introducing ownership semantics. The concrete forms and cardinalities
-of both kinds are introduced in \cref{sec:relationships}.
+The tree graph expressed by a Grove schema consists of structs as its nodes,
+and relationships forming the edges between them. A struct describes the shape
+of one row in the underlying storage as a set of named, typed fields, some of
+which hold values, others refer to further structs. A struct can be declared as
+a root, turning it into an entry point into the graph, where every queries'
+storage access originates. All other data is reachable through relationships
+eventually terminating in a root. Relationships come in two broad kinds: Owning
+relationships encode hierarchy, arranging structs into trees, with each struct
+being owned by at most one parent, they are the model's main way of expressing
+containment. Non-owning relationships form connections between structs which
+are already integrated into the ownership tree. They are able to point across
+roots or back into the same hierarchy, without introducing ownership semantics.
+The concrete forms and cardinalities of both kinds are introduced in
+\cref{sec:relationships}.
 
 The schema declares each component of this graph and maps it to a
-representation in underlying relational storage. A root selects a table, a
-struct describes the rows of that table, and a value field is backed by one or
-more table columns. All exposed component naming is independent of the
-corresponding storage identifiers. Relationships map to foreign keys or join
-tables, and arrays to separate keyed storage tables. Only fields explicitly
+representation in underlying relational storage. In the simplest case, a root
+selects a table and associates it with a struct, which describes the rows of
+that table, with each value field being backed by one or more table columns.
+All exposed component naming is independent of the corresponding underlying
+storage identifiers. Relationships correspond to foreign keys or join tables,
+and arrays similarly to separate keyed data tables. Only fields explicitly
 declared in the schema are exposed to queries, any unnamed column is ignored
-without implicit semantics. The example below shows the basic shape of a
-mapping without relationships.
+without implicit semantics. The example below shows the basic shape of a schema
+without relationships, consisting of a single struct declared as root,
+corresponding to an underlying relational table.
 
 \begin{sqlblock}
 CREATE TABLE packages (
@@ -57,7 +60,7 @@ root packages: Package;
 
 struct Package {
     name: String,
-    summary: String@description,
+    summary: String @description,
     archived: Bool,
 }
 \end{gschemablock}
@@ -66,23 +69,25 @@ The root is named \mono{packages}, which is also its underlying table, because
 no differing identifier is given. Each declared field in the example
 corresponds to one column. The \mono{id} column has no corresponding field,
 making it invisible to queries. The \mono{description} column is exposed as
-\mono{summary} through an \mono{@}-mapping. The remaining fields map to columns
-by the same name.
+\mono{summary} through an \mono{@}-mapping, with the remaining fields
+defaulting to columns by the same name.
 
 The purpose of the mapping through schema syntax is to separate the shape of
 the data from its physical representation. The relational model is flat, with
 related rows that are connected by matching key values, and SQL exposing this
-connection through explicit joins. Grove presents the same rows as a graph.
-Owning relationships represent foreign keys as containment and hierarchy,
-whereas non-owning relationships remain links that may connect any suitable
-rows without being restricted by exclusive ownership semantics. Physical table
-and column names, surrogate keys, and join tables do not appear in queries,
-which address roots, fields, and relationships by their declared names. Because
-the schema is strictly typed, the compiler is aware of every field and
-relationship's type before storage is accessed. The underlying database remains
-relational, so its features and constraints remain in place, but the programmer
-works with a model closer to the data rather than to the storage format.
+connection through explicit joins. Grove presents the same records as nodes of
+a nested tree, with owning relationships presenting underlying foreign keys as
+containment and hierarchy, whereas non-owning relationships present them as
+links that may connect any suitable rows without being restricted by exclusive
+ownership semantics. Physical table and column names, surrogate keys, and join
+tables do not appear in queries, which address roots, fields, and relationships
+by their declared names. Because the schema is strictly typed, the compiler is
+aware of every field and relationship's type before storage is accessed and can
+make decisions based on this contract. The underlying database remains
+relational, so its features and constraints remain in place, but the user works
+with a model that is able to represent an inherently nested dataset more
+naturally.
 
 This chapter covers Grove's data model and the schema language. A unified
-example schema modeled after a package registry is used throughout; the
-complete schema can be found in \cref{sec:example-schema}.
+example schema modeled after a package registry is incrementally introduced
+throughout, which can be found in full under \cref{sec:example-schema}.

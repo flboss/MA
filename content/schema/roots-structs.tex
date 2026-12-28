@@ -9,7 +9,7 @@ a collection of fields:
 \begin{gschemablock}
 struct Package {
     name: String,
-    summary: String@description,
+    summary: String @description,
     archived: Bool,
 }
 
@@ -22,35 +22,37 @@ struct Advisory {
 The body of a struct declaration is a comma-separated list of fields, with a
 trailing comma being allowed. The set of declared fields may use only a subset
 of the available columns, in this case, any column that is not mapped to a
-field is invisible to queries. An example for this are conventional \mono{id}
-columns in relational databases, whose only purpose is commonly foreign keys,
-removing the need to include them in struct declarations, with Grove handling
+field is invisible to queries. An example for this are conventional surrogate
+\mono{id} primary key columns in relational databases, which do not describe
+the row's data in any way, whose only purpose is commonly database-internal
+identification for the purpose of foreign keys. In these cases, it is
+unnecessary to include them in struct declarations, with Grove handling
 relationships and joins. The field syntax and the available types are described
 in \cref{sec:fields-scalars}.
 
 Declarations may appear in any order. Names are resolved after the entire
 schema has been parsed, so a struct or enum may be used before it is declared.
-All schema identifiers are case-sensitive. Whitespace and line breaks are
-insignificant between tokens, and comments start with \mono{\#}, running to the
-end of the line.
+By convention, structs and enums along with their variants should be named in
+CamelCase, whereas fields should be snake\_case. All schema identifiers are
+case-sensitive. Whitespace and line breaks are insignificant between tokens,
+and comments start with \mono{\#}, running to the end of the line.
 
-A struct can be declared as a root, making it an entry point for queries into
-the graph. A root is declared with a name, the struct whose rows it exposes,
-and optionally an explicit reference to the underlying table those rows are
-stored in:
+A struct can be declared as a root, turning it into an entry point for queries
+to access the graph. A root is declared with a name, the struct whose records
+it exposes, and optionally an explicit reference to the underlying table those
+rows are stored in, if it differs:
 
 \begin{gschemablock}
 root packages: Package;
 root advisories: Advisory;
+# remapped underlying table
 root archived: Package @archived_packages;
 \end{gschemablock}
 
-The root name is the collection name used in queries. Any root reads the table
-with a matching name by default, unless an explicit table is given with
-\mono{@}, as seen with \mono{archived} whose struct is \mono{Package}, stored
-in \mono{archived\_packages}. Root names are unique. Two roots may expose
-different structs or tables, and the same struct may be exposed by more than
-one root.
+The root name must be unique and specifies the collection name used in queries,
+as well as the underlying table by default, unless an explicit table is given
+with \mono{@}, as seen with \mono{archived} whose struct is \mono{Package},
+stored in \mono{archived\_packages}.
 
 Not every struct is allowed to be a root. One owned through an owning
 relationship belongs to its parent and is accessed through it rather than as a

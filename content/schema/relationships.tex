@@ -6,28 +6,29 @@
 \subsubsection{Ownership graph and endpoints}
 
 A relationship is declared between two structs, where each struct declares an
-endpoint field whose type is the other struct, serving as a bidirectional
-access path for queries. A \mono{rel} statement links the two fields together
-while supplying the physical mapping. The relationship declaration does not
-create endpoint fields implicitly, they must be declared ordinarily on the
-referenced structs.
+endpoint field whose type references the other struct, serving as a
+bidirectional access path between related structs for queries. A \mono{rel}
+statement links the two fields and thereby their structs together while
+supplying the physical mapping. The relationship declaration does not create
+endpoint fields implicitly, they must be declared ordinarily on the referenced
+structs.
 
-Every direct relation is written in the same direction. The left endpoint is
-the referencing side, whose underlying table holds the foreign key and is
-therefore the many side of asymmetrical many-to-one relationships. The right
-endpoint is the referenced side, whose key is being referenced. The arrow
-connector encodes ownership, with \mono{=} for owning and \mono{-} for
-non-owning arrows, meanwhile the arrow terminator's angle brackets encode
-cardinality by indicating whether the opposite side of the relationship
-references one (\mono{>}) or many (\mono{>>}) rows on that terminator's side.
-\footnote{
+Every direct relation is written with the same directionality. The left
+endpoint is the referencing side, whose underlying table holds the foreign key
+and is therefore the "many" side of asymmetrical many-to-one relationships. The
+right endpoint is the referenced side, whose underlying key is being
+referenced. The arrow connector encodes ownership, with \mono{=} for owning and
+\mono{-} for non-owning arrows, meanwhile the arrow terminators encode
+relationship cardinality by indicating whether the opposite side of the
+relationship references one (\mono{>}) or many (\mono{>>}) rows on that
+terminator's side. \footnote{
 	Intuitively, the double-sided arrow can split into two unidirectional arrows,
-	each indicating how many of the opposite struct the arrow's origin relates
-	with. For example, a many-to-one relationship's \mono{<<=>} can be thought of
-	as a many-arrow \mono{<<=}, pointing from a single parent (right side) to
-	many children, as well as a one-arrow \mono{=>}, pointing from a single child
-	(left side) to a single parent.
-} % TODO: make sure footnote is aligned to page boundary
+	each indicating how many of the opposite struct the arrow's origin side
+	relates with. For example, a many-to-one relationship's \mono{<<=>} can be
+	thought of as a many-arrow \mono{<<=}, pointing from a parent to many
+	children (left side), as well as a one-arrow \mono{=>}, pointing from a child
+	to a single parent (right side).
+}
 This gives five double-sided arrows encoding differnet relationship kinds:
 
 \begin{table}[H]
@@ -47,17 +48,17 @@ This gives five double-sided arrows encoding differnet relationship kinds:
 	\label{tab:relation-arrows}
 \end{table}
 
-The struct on the opposite side of the relationship serves as the endpoint
+The struct on the opposite side of the relationship serves as each endpoint
 field's type, where a \mono{\&} prefix on the type indicates a non-owning
-reference. Owning relationship kinds make the right endpoint own the left
-endpoint, this declared ownership, as well as relationship cardinality and
-optionality must be reflected in the endpoint field shapes. For example in the
-case of owning many-to-one, the right struct declares the owning forward field
-with a \mono{List<T>} shape, while the left struct declares a single non-owning
-back-reference. The endpoint fields themselves are an abstract navigation
-component without a direct underlying database representation or corresponding
-column, other than the underlying tables' relation through keys as described in
-the relationship declaration.
+reference. Owning relationship kinds declare ownership of the left endpoint by
+the right endpoint, which must be reflected in the endpoint field shapes along
+with relationship cardinality and optionality. For example in the case of
+owning many-to-one, the right struct declares the owning forward field with a
+\mono{List<B>} shape, while the left struct declares a single non-owning
+back-reference \mono{\&A}. The endpoint fields themselves are an abstract
+navigation component without a direct underlying database representation or
+corresponding column, other than the underlying tables' relation through keys
+as described in the relationship declaration.
 
 \begin{table}[H]
 	\centering
@@ -72,36 +73,34 @@ the relationship declaration.
 		\mono{<<->>}  & \mono{\&List<Right>} & \mono{\&List<Left>}         \\
 		\hline
 	\end{tabular}
-	\caption{Endpoint field shapes as required by each relationship arrow. \mono{Left} and \mono{Right} are the structs on the left and right side of the relationship, respectively.}
+	\caption{Endpoint field shapes as required by each relationship arrow, with \mono{Left} and \mono{Right} as the structs on the left and right side of the relationship, respectively.}
 	\label{tab:relation-endpoints}
 \end{table}
 
 The left endpoint of an owning relationship cannot be optional, because an
-owned child always has a parent. A non-owning single reference is always
-optional, because there is no ownership contract that guarantees its presence.
-The parent endpoint of owning one-to-one relationships may be optional or
-required, where a required field asserts that every right row has a left child,
-resulting in a runtime data integrity error if the underlying key is ever
-absent.
+owned child cannot be orphaned without violating the schema. A non-owning
+single reference is always optional, because there is no ownership contract
+that guarantees its presence. The parent endpoint of owning one-to-one
+relationships may be optional or required, where a required field asserts that
+every right row has a left child, resulting in a runtime data integrity error
+if the underlying key is ever absent.
 
-Ownership edges, as declared by owning relationships, form trees, wherein every
-struct has at most one owner, an owned struct cannot be a root, and an unowned
-struct must be a root. Since roots are the only entry points into the graph,
-every struct must be reachable from a root through ownership. Non-owning
+Ownership edges declared by owning relationships form trees, wherein every
+struct has at most one owner, with all unowned struct being roots. Non-owning
 relationships involve no ownership semantics, connecting structs across or
-within these trees without changing which structs may be roots, and without
-triggering cascading deletion.
+within these trees, and being allowed to form cycles, without changing which
+structs may be roots, and without triggering cascading deletion and updates.
 
 \subsubsection{Relationship declaration}
 
 A relationship declaration relates two structs through their endpoint fields
 using one of the arrows from \cref{tab:relation-arrows} to indicate cardinality
 and ownership. This is followed by the physical mapping to underlying tables
-and key columns. For a direct relation, the mapping names the left table with
-its foreign key column and the right table with the key column referred to by
-the foreign key, separated by \mono{->}\footnote{
-  This can be thought of as the foreign key pointing at the referenced key,
-  indicated by the arrow symbol \mono{->}.
+and key columns. For a direct relationship, the mapping names the left table
+with its foreign key column and the right table with the key column referred to
+by the foreign key, separated by \mono{->}\footnote{
+  This can be thought of as the foreign key conceptually pointing at the
+  referenced key, indicated by the arrow symbol \mono{->}.
 }:
 
 \begin{gschemablock}
@@ -115,13 +114,11 @@ underlying \mono{releases} table, where the foreign key column
 indicating which \mono{Package} is the parent and owner of the \mono{Release}
 record in question.
 
-Both named relationship endpoints must be declared fields as part of their
-structs' declarations, and each reference declared on a struct must be an
-endpoint of exactly one relationship. For owning relationships, the physical
-mapping in \mono{rel} statements also determines the left (child) struct's
-underlying table. For any struct not owned through an owning relationship, its
-underlying table is assigned by its \mono{root} declaration. Two \mono{rel}
-declarations may not map the same struct to different underlying tables.
+For owning relationships, the physical mapping in \mono{rel} statements also
+authoritatively determines the left (child) struct's underlying table. For any
+struct not owned through an owning relationship, its table is assigned by its
+\mono{root} declaration. Two \mono{rel} declarations may not provide
+conflicting information mapping the same struct to different underlying tables.
 
 \subsubsection{Owning relationships}
 
@@ -185,24 +182,22 @@ that a release may have no signature. Writing \mono{Signature} instead of
 \mono{?Signature} constitutes a user assertion that every release has one,
 thereby causing a missing signature to trigger a data integrity error when
 read. This relationship kind has a very similar underlying structure to owning
-many-to-one, with the main different being that a one-to-one relationship also
+many-to-one, with the main difference being that a one-to-one relationship also
 asserts at most one matching left row per right row, triggering a data
 integrity error when the reference is read if the data breaks this
 contract.\footnote{
 	This is typically enforced by applying a uniqueness constraint on the FK
-	column in the database, however this is not required by Grove. Data which is
-	determined to violate a schema contract when it is read always causes the
-	query to abort and never causes undefined behavior.
+	column in the database, however this is not strictly required.
 }
 With the ownership semantics, deleting a release deletes its signature if
 present.
 
 \subsubsection{Non-owning relationships}
 
-A non-owning relationship carries no ownership semantics, bypassing the
-ownership tree and restricting neither side. The left endpoint holds the
-foreign key for direct relations, whereas for many-to-many, a join table
-mediates the relationship.
+A non-owning relationship implies no ownership, bypassing the hierarchical tree
+shape and restricting neither side. The left endpoint holds the foreign key for
+direct relations like its owning counterparts, whereas for many-to-many, a join
+table mediates the relationship.
 
 \paragraph{One-to-one (\mono{<->})}
 Both endpoint fields are optional single non-owning references:
@@ -221,12 +216,11 @@ rel Student.locker <-> Locker.student
 \end{gschemablock}
 
 Neither side owns the other, and either side may be absent: a student may have
-no locker, and a locker may be unassigned. Even being non-owning, the
-relationship, being one-to-one, requires exclusivity, so assigning a new link
-from either side clears an existing conflicting link, in addition to asserting
-up to one matching row like its owning counterpart. Without ownership
-semantics, deleting a referenced row clears the link instead of deleting the
-referencing row.
+no locker, and a locker may be unassigned. The relationship, being one-to-one,
+requires exclusivity, so assigning a new link from either side clears an
+existing conflicting link, in addition to asserting up to one matching row,
+like the owning variant. Without ownership semantics, deleting a referenced row
+merely clears any links instead of deleting the referencing row.
 
 \paragraph{Many-to-one (\mono{<<->})}
 The right endpoint relates to a collection of left records, with the left
@@ -245,14 +239,14 @@ rel Dependency.target <<-> Package.dependents
     (dependencies.target_id -> packages.id);
 \end{gschemablock}
 
-\mono{Dependency} is the left (many, foreign key-carrying) endpoint and
-\mono{Package} the right (one, referenced) endpoint, meaning the same package
-can be depended on more than once without implying an ownership contract (the
-package does not own its dependents). Unlike its owning counterpart, non-owning
-many-to-one relationships require the left field (\mono{Dependency.target}) to
-be optional because no ownership contract guarantees its presence. Deleting a
-\mono{Package} clears the referencing keys, thereby removing it from the target
-fields of any dependents, but without ownership there is no cascading deletion.
+\mono{Dependency} is the left ("many", foreign key-carrying) endpoint and
+\mono{Package} the right ("one", referenced) endpoint, denoting that the same
+package can be depended on more than once, without implying an ownership
+contract (the package does not own its dependents). Unlike its owning
+counterpart, non-owning many-to-one relationships require the left field
+(\mono{Dependency.target}) to be optional because no ownership contract
+guarantees its presence. Deleting a \mono{Package} clears the referencing keys,
+thereby removing it from the target fields of any dependents.
 
 \paragraph{Many-to-many (\mono{<<->>})}
 Both sides hold collections of non-owning references:
@@ -275,28 +269,29 @@ Many-to-many relationships use a separate join table in the underlying
 database. Like foreign keys in general, this is an implementation detail
 entirely confined to the schema's \mono{rel} statement as far as the user is
 concerned, and hidden behind an abstract many-to-many relationship in the query
-language. The join table consists of two foreign key columns that each refer to
-a key column on one of the relationship's sides, which is declared using two
-instances of the same \mono{->} syntax as is used for direct relationships.
-Here, the join table's \mono{advisory\_id} foreign key refers to \mono{id} on
-the underlying left table \mono{advisories}, and \mono{release\_id} refers to
-\mono{id} on \mono{releases}. Each join table row connects the referenced
-\mono{Advisory} and \mono{Release} records. All releases affected by an
-advisory are exposed as a collection on each \mono{Advisory} record, while from
-the other side all advisories affecting a release are exposed on
-\mono{Release}. Neither side owns the other, so removing entries on either side
-deletes matching join table rows to avoid leaving behind dangling references,
-while leaving the other endpoint intact.
+language. The join table declaration consists of two foreign key columns that
+each refer to a key column on one of the relationship's sides, declared using
+two instances of the same \mono{->} syntax as is used for direct relationships.
+Here, the join table's first listed \mono{advisory\_id} foreign key refers to
+\mono{id} on the underlying left table \mono{advisories}, and
+\mono{release\_id} refers to \mono{id} on the right side's table
+\mono{releases}. Each join table row connects the referenced \mono{Advisory}
+and \mono{Release} records. All releases affected by an advisory are exposed as
+a collection on the \mono{Advisory} record, while from the other side all
+advisories affecting a release are exposed on \mono{Release}. Neither side owns
+the other, therefore removing entries on either side deletes matching join
+table rows to avoid leaving behind dangling references, while leaving the other
+side intact and unchanged.
 
 \subsubsection{Self-references}
 \label{sec:self-references}
 
-A self-referential relationship is a special case of relationship which
-connects a struct to itself. All three non-owning kinds can be
-self-referential: one-to-one (\mono{<->}), many-to-one (\mono{<<->}), and
-many-to-many (\mono{<<->>}). Owning relationships cannot be self-referential,
-because a struct is not allowed to own itself, as this would violate the
-ownership graph's tree shape by introducing cyclic structure.
+A self-referential relationship is a special case of relationship which relates
+a struct with itself. All three non-owning kinds can be self-referential:
+one-to-one (\mono{<->}), many-to-one (\mono{<<->}), and many-to-many
+(\mono{<<->>}). Owning relationships cannot be self-referential, because a
+struct is not allowed to own itself, as this would violate the ownership
+graph's hierarchical tree shape by introducing cyclic structure.
 
 The following example shows a non-owning many-to-one self-reference:
 
@@ -311,11 +306,10 @@ rel Package.forked_from <<-> Package.forks
 \end{gschemablock}
 
 Both endpoint fields are declared on \mono{Package}. Here, \mono{forked\_from}
-is the left (many, foreign key-holding) endpoint and \mono{forks} is the right
-(one, referenced) endpoint, meaning a package may be forked many times, but it
-cannot itself be a fork of more than one upstream package. The underlying
-foreign key points at a key column in the same table, as shown in the
-declaration.
+is the left "many" endpoint and \mono{forks} is the right "one" endpoint,
+meaning a package may be forked many times, but it cannot itself be a fork of
+more than one upstream package. The underlying foreign key points at a key
+column in the same table, as shown in the declaration.
 
 Analogously, a one-to-one self-reference uses the \mono{<->} arrow with two
 optional single non-owning fields.

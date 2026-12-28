@@ -3,9 +3,10 @@
 \subsection{Tuples}
 \label{sec:tuples}
 
-A tuple is a fixed-length, heterogenous sequence of value types. Each element
-occupies one column, and a tuple field, as a composite type, must provide one
-storage column per element:
+A tuple is a composite type consisting of a fixed-length, heterogenous sequence
+of values. Each element occupies however many columns its type requires, and a
+tuple field declaration must provide the right number of storage columns using
+\mono{@}:
 
 \begin{gschemablock}
 struct Dependency {
@@ -13,13 +14,9 @@ struct Dependency {
 }
 \end{gschemablock}
 
-This field stores a \mono{VersionOp} in \mono{constraint\_op} and a
-\mono{String} in \mono{version\_req}. The number of columns provided as
-underlying storage must equal the number of tuple elements, and the field is
-read and written across all of them as one value. Tuple elements may be
-scalars, enums, or optional values. A struct reference as a relationship
-endpoint cannot appear inside a tuple, since tuples are values and not part of
-the relationship graph. Tuples may be optional as a whole, in which case all of
-their columns encode absence together. Tuple fields may also contain other
-tuples, nested to an arbitrary depth, following the same rule of one storage
-column per leaf element.
+This field stores a \mono{VersionOp} enum value in the \mono{constraint\_op}
+column and a \mono{String} in \mono{version\_req}. The field is read from and
+written to all separate columns and represented as one composite value. Tuple
+elements may be of any value type or further tuples nested to an arbitrary
+depth. The tuple may also be optional as a whole, in which case all of its
+columns encode absence together.

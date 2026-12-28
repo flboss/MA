@@ -5,59 +5,70 @@
 
 The package registry example schema is used in fragments throughout
 \cref{sec:schema} to introduce different constructs, and unchanged in the
-remaining sections as a unified schema for examples. A visualization of the
-relationships and ownership graph is shown in \cref{fig:schema-graph}, and the
-full schema is listed below.
+remaining sections as a unified schema for query examples. A visualization of
+the relationships and ownership graph is shown in \cref{fig:schema-graph}, and
+the full schema is listed below.
 
 \begin{figure}[H]
 	\centering
 	\resizebox{\linewidth}{!}{\input{figures/schema_graph.tikz}}
-	\caption{Relationship graph of the package registry schema. Solid arrows are owning relationships, dashed arrows are non-owning links.}
+	\caption{Relationship graph of the package registry schema, with solid arrows indicating owning relationships and dashed arrows non-owning links.}
 	\label{fig:schema-graph}
 \end{figure}
+
+The schema comprises two roots, \mono{packages} and \mono{advisories}. A
+\mono{Package} owns its releases, and each \mono{Release} owns its list of
+dependencies, artifacts, and an optional signature. The owning tree is
+therefore three levels deep, with the remaining relationships being non-owning.
+Packages may fork other packages through a self-referential reference,
+dependencies point back at the packages they target, advisories link to
+affected releases and vice versa through a many-to-many relationship, as well
+as to related advisories through a self-referential many-to-many relationship.
+Arrays storing package keywords and release targets use separate storage
+tables, as do the join tables of the two many-to-many relationships.
 
 \begin{gschemablocklong}
 root packages: Package;
 root advisories: Advisory;
 
 enum ReleaseChannel {
-    Stable => "stable",
-    Beta => "beta",
+    Stable  => "stable",
+    Beta    => "beta",
     Nightly => "nightly",
 }
 
 enum DependencyKind {
-    Normal => "normal",
+    Normal      => "normal",
     Development => "dev",
-    Build => "build",
+    Build       => "build",
 }
 
 enum Target {
-    LinuxX86_64 => "x86_64-unknown-linux-gnu",
-    LinuxAarch64 => "aarch64-unknown-linux-gnu",
-    MacArm64 => "aarch64-apple-darwin",
+    LinuxX86_64   => "x86_64-unknown-linux-gnu",
+    LinuxAarch64  => "aarch64-unknown-linux-gnu",
+    MacArm64      => "aarch64-apple-darwin",
     WindowsX86_64 => "x86_64-pc-windows-msvc",
-    Wasm32 => "wasm32-unknown-unknown",
+    Wasm32        => "wasm32-unknown-unknown",
 }
 
 enum VersionOp {
-    Exact => "=",
-    AtLeast => ">=",
+    Exact     => "=",
+    AtLeast   => ">=",
     SameMajor => "^",
     SameMinor => "~",
-    Any => "*",
+    Any       => "*",
 }
 
 enum AdvisorySeverity {
-    Low => 1,
+    Low      => 1,
     Moderate => 2,
-    High => 3,
+    High     => 3,
     Critical => 4,
 }
 
 struct Package {
     name: String,
-    summary: String@description,
+    summary: String @description,
     license: ?String,
     archived: Bool,
     popularity: ?Float,
@@ -151,14 +162,3 @@ config {
     dec_arithmetic = "saturating",
 }
 \end{gschemablocklong}
-
-The schema comprises two roots, \mono{packages} and \mono{advisories}. A
-\mono{Package} owns its releases, and each \mono{Release} owns its list of
-dependencies, artifacts, and an optional signature. The owning tree is
-therefore three levels deep, with the remaining relationships being non-owning.
-Packages may fork other packages through a self reference, dependencies point
-back at the packages they target, advisories link to affected releases through
-a many-to-many relationship, as well as to related advisories through a
-self-referential many-to-many relationship. Array fields store package keywords
-and release targets in separate storage tables, as do the join tables of the
-two many-to-many relationships.

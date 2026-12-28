@@ -1,12 +1,13 @@
 % !TeX root = ../../main.tex
 
-\subsection{Arrays and \texttt{via} storage}
+\subsection{Arrays with side table storage}
 \label{sec:arrays}
 
 Arrays store a dynamically sized list of homogenously typed values in a
-separate table. They are lists of scalars not relationships, therefore an array
-element cannot be a struct. A collection of structs is expressed as an owning
-relationship instead, as described in \cref{sec:relationships}.
+separate table. They are lists of scalars and scalar composites separate from
+relationships, therefore an array element cannot be a struct. A collection of
+structs is expressed as an owning relationship instead, as described in
+\cref{sec:relationships}.
 
 \subsubsection{Storage declaration}
 
@@ -27,26 +28,30 @@ struct Release {
 }
 \end{gschemablock}
 
-The \mono{@} mapping refers to the column in the parent table where a unique
-per-row key used for linking to the array rows is stored. Here, \mono{@id}
+The \mono{@}-mapping on the field itself refers to the column where a unique
+per-record key linking it to the array rows is stored. This can by any unique
+column, it does not need to be dedicated to this purpose. Here, \mono{@id}
 refers to \mono{packages.id}, an ordinary column that is hidden due to not
-otherwise being used in the struct. The \mono{via} clause introduces the array
-storage table and its relevant columns: The table's name is given after
-\mono{via}, \mono{pkg\_keywords} and \mono{release\_targets}, respectively.
-Each array element across all parents occupies one row in the storage table.
-Its key column, named first in the brackets, matches the parent's link key
-column, so \mono{pkg\_keywords.package\_id} corresponds to \mono{packages.id}
-and determines which parent a particular array element belongs to. Meanwhile
-the array element's value is stored in the storage table's second mentioned
-column. An empty array can be stored as \mono{NULL} in the parent's link column
-if it has not yet been assigned an array element key.
+otherwise being used in the struct.
+
+The \mono{via} clause introduces the array storage table and its relevant
+columns, with the table's name supplied after \mono{via}, in this case
+\mono{pkg\_keywords} and \mono{release\_targets}, respectively. Every array
+element across all parents occupies one row in the storage table, whose key
+column, named first in the brackets, corresponds to the parent's link key
+column values, therefore \mono{pkg\_keywords.package\_id} corresponds to
+\mono{packages.id}. This functions like a foreign key, determining which parent
+a particular array element belongs to. Meanwhile the array element's value is
+stored in the storage table's second mentioned column. A particular record's
+array is considered empty if there are no matches in the storage table, or if
+the parent's link column contains \mono{NULL}.
 
 \subsubsection{Element types and nesting}
 
-Array elements may be scalars, enums, optional values, tuples, or further
-lists. The value column side of the \mono{via} clause provides one column per
-storage slot, of which composite tuple types require one per element, using a
-parenthesized value mapping:
+Array elements may be scalars or composites thereof, or further nested lists.
+The value column side of the \mono{via} clause provides one column per storage
+slot, using a parenthesized value mapping, which must match the storage arity
+of the element type, like in ordinary field declarations:
 
 \begin{gschemablock}
 struct Sample {
@@ -60,16 +65,12 @@ struct Sample {
 }
 \end{gschemablock}
 
-The number of value columns provided in the \mono{via} clause must match the
-storage arity of the element type, whereas the parent link column is an
-ordinary column storing a single link key in the parent table.
-
 When nested, the inner array carries its own \mono{via} clause, and the outer
-array element's value column holds the link key for the inner list. In the
-above example, the \mono{outer\_store.ref} column links to the parent row
+array element's value column simply holds the link key for the inner list. In
+the above example, the \mono{outer\_store.ref} column links to the parent row
 through \mono{outer\_ref}, while the \mono{outer\_store.inner\_ref} column is
 the link key for the inner arrays, corresponding to \mono{inner\_store.ref}.
-Traversal yields a nested list, with each outer entry contributing its own
-inner list. Inner \mono{via} clauses do not require or support \mono{@},
-because the link column is supplied by a value slot in the enclosing outer
-\mono{via} clause.
+Traversal in queries yields a nested list, with each outer entry contributing
+its own inner list. Inner \mono{via} clauses do not require or support \mono{@}
+syntax, because the link column is supplied unambiguously by a value slot in
+the enclosing outer \mono{via} clause.

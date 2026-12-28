@@ -3,8 +3,9 @@
 \subsection{Optional fields}
 \label{sec:optional-fields}
 
-By default, every field on a struct must contain a value. Explicitly optional
-fields have their type prefixed with \mono{?}:
+By default, every field on a struct declares that all records must contain a
+compatible value. Explicitly optional fields have their type prefixed with
+\mono{?}:
 
 \begin{gschemablock}
 struct Package {
@@ -23,18 +24,20 @@ struct Advisory {
 }
 \end{gschemablock}
 
-An optional field may or may not contain a value. The optional and non-optional
-variants of a type are distinct types, for example \mono{String} and
-\mono{?String} are not interchangeable. Absence is a type variant, unlike SQL's
-treatment of \mono{NULL} as a value with special behavior.
+An optional field may or may not contain a value. The same scalar type written
+with and without the optional designation are distinct types, for example
+\mono{String} and \mono{?String} are not interchangeable. Absence is a type
+variant of \mono{?T}, unlike SQL's treatment of \mono{NULL} as a distinct value
+with special behavior that can occur anywhere.
 
-In storage, an optional scalar maps to a nullable column. An SQL \mono{NULL} is
-decoded as absence, and absence is written as \mono{NULL}. Within Grove, only
-optional values are allowed to be absent. A required field is an assertion
-about every row, \mono{NULL} in a required column will therefore result in a
-data integrity error when the affected row is read.
+In storage, an optional scalar corresponds to a nullable column. An SQL
+\mono{NULL} is only valid in underlying columns of optional fields, in which
+case it is decoded as absence. If \mono{NULL} is present elsewhere, it will
+result in a data integrity error when the affected row is read. Within Grove,
+there are no absent or unknown values outside of where it is explicit in the
+type system.
 
-The same marker is used on fields which are relationship endpoints, where it
-states that a link or an owned child may be absent. The meaning of optionality
-on each relationship form is described together with relationships in
+The same syntax is used on relationship endpoint fields, where it denotes that
+a link or an owned child may be absent. The meaning of optionality on each
+relationship form is described together with relationships in
 \cref{sec:relationships}.
