@@ -5,10 +5,10 @@
 
 SQL is the standard language for working with relational databases. It is
 declarative in that a statement describes the desired result, and the database
-system determines how to compute it. Its statements can be assigned to one of
-three groups: the Data Query Language (DQL) reads data, the Data Manipulation
-Language (DML) adds, rewrites and removes rows, and the Data Definition
-Language (DDL) defines the tables themselves.
+system determines how to compute it. Its core statements can be assigned to one
+of three groups: the Data Query Language (DQL) reads data, the Data
+Manipulation Language (DML) adds, rewrites and removes rows, and the Data
+Definition Language (DDL) defines the tables themselves.
 
 \subsubsection{Query shape}
 
@@ -21,15 +21,16 @@ FROM users
 WHERE name = 'Bob';
 \end{sqlblock}
 
-\mono{FROM} chooses the source rows, \mono{WHERE} keeps only the rows matching
-its condition, and \mono{SELECT} chooses the output columns. Conditions compare
-values from columns or literals (\mono{=}, \mono{<>}, \mono{<}, \mono{>},
-\mono{<=}, \mono{>=}) and combine with \mono{AND}, \mono{OR} and \mono{NOT}.
-Although \mono{SELECT} is written first, it is evaluated after \mono{WHERE}.
-Filtering happens before projection (the choosing of output columns), so a
-\mono{WHERE} clause cannot refer to an alias defined in \mono{SELECT}.
-\mono{SELECT} may also compute output columns from expressions and rename them
-with \mono{AS}. \mono{SELECT *} keeps all columns.
+\mono{FROM} provides the source rows, \mono{WHERE} retains only the ones
+matching its condition, and \mono{SELECT} chooses the output columns.
+Conditions compare values from columns or literals (\mono{=}, \mono{<>},
+\mono{<}, \mono{>}, \mono{<=}, \mono{>=}) and combine with \mono{AND},
+\mono{OR} and \mono{NOT}. Although \mono{SELECT} is written first, it is
+evaluated after \mono{WHERE}, since filtering happens before projection (the
+choosing of output columns), therefore a \mono{WHERE} condition cannot refer to
+an alias defined in the same statement's \mono{SELECT} clause. \mono{SELECT}
+may also compute output columns from expressions and rename them with
+\mono{AS}. \mono{SELECT *} keeps all columns.
 
 \subsubsection{Sorting and limiting results}
 
@@ -44,10 +45,11 @@ ORDER BY total DESC, id ASC
 LIMIT 2;
 \end{sqlblock}
 
-\mono{LIMIT n} keeps only the first \mono{n} rows, and \mono{OFFSET n} skips
-the first \mono{n} rows, together they implement pagination. Rows that compare
-equal on all sort keys keep an unspecified relative order, so reproducible
-paging needs a unique key, typically the primary key, as the last sort key.
+\mono{LIMIT n} keeps only the first \mono{n} rows, whereas \mono{OFFSET n}
+discards the first \mono{n} rows, together they express pagination. Rows that
+compare equal on all sort keys keep an unspecified relative order, requiring a
+unique key for reproducible paging, typically the primary key, as the last sort
+key.
 
 \subsubsection{Joining tables}
 
@@ -60,11 +62,12 @@ FROM orders
 JOIN users ON orders.user_id = users.id;
 \end{sqlblock}
 
-A plain \mono{JOIN} is an inner join, which drops pairs on either side that
-match nothing. In the above statement, the result holds one row per order, each
-extended with its user's name. Multiple joins can be chained, which is how join
-tables are read. \mono{users} joined with \mono{user\_roles} and then with
-\mono{roles} yields one flat row per membership:
+A plain \mono{JOIN} is the same as an \mono{INNER JOIN}, which drops pairs on
+either side that match nothing. In the above statement, the result holds one
+row per order, each extended with its user's name. Multiple joins can be
+chained, which is how join tables are queried against. \mono{users} joined with
+\mono{user\_roles} and then with \mono{roles} yields one flat row per
+membership:
 
 \begin{table}[H]
 	\centering
@@ -81,13 +84,15 @@ tables are read. \mono{users} joined with \mono{user\_roles} and then with
 	\label{tab:memberships}
 \end{table}
 
-Unlike the inner join, outer joins keep rows that match nothing on the other
-side. A \mono{LEFT JOIN} keeps every row of the left table, a \mono{RIGHT JOIN}
-every row of the right table, and a \mono{FULL JOIN} keeps all rows from both
-sides, filling missing columns with \mono{NULL}. Tables can also be joined with
-themselves when a foreign key points into its own table, for example a
-\mono{manager\_id} column referring to \mono{users.id}. Each occurrence then
-needs a distinct alias with \mono{AS} to tell the two roles apart:
+Unlike the inner join, outer joins keep all rows, including ones without a
+match on the other side. A \mono{LEFT OUTER JOIN} (also known as \mono{LEFT
+JOIN}) keeps every row of the left table, a \mono{RIGHT OUTER JOIN} (also known
+as \mono{RIGHT JOIN}) every row of the right table, and a \mono{FULL OUTER
+JOIN} (also known as \mono{FULL JOIN}) keeps all rows from both sides, filling
+missing columns with \mono{NULL}. Tables can also be joined with themselves
+when a foreign key points into its own table, for example a \mono{manager\_id}
+column referring to \mono{users.id}. Each occurrence then needs to be assigned
+a distinct alias within the query using \mono{AS}, to tell the two roles apart:
 
 \begin{sqlblock}
 SELECT employee.name, manager.name AS manager
@@ -97,21 +102,27 @@ JOIN users AS manager ON employee.manager_id = manager.id;
 
 \subsubsection{Missing values}
 
-\mono{NULL} marks a value as absent or unknown. It is itself not a value but
-the absence of one. Unlike \mono{0}, the empty string and false, which are
-ordinary values of their respective types, \mono{NULL} is distinct from every
-value of every type. Unknown values have special propagation behavior: Any
-comparison or arithmetic involving \mono{NULL} yields \mono{UNKNOWN} or
-\mono{NULL} rather than a concrete value, for example \mono{NULL = 1} is
-\mono{UNKNOWN} and \mono{1 + NULL} is \mono{NULL}. \mono{UNKNOWN} is a third
-truth value besides \mono{TRUE} and \mono{FALSE}, which are known collectively
-as three-valued logic (3VL). This system requires careful handling of
-propagation rules and attention to the behavior of the value's consumer. For
-example \mono{WHERE} keeps only rows whose condition is \mono{TRUE}, whereas
-\mono{CHECK} constraints reject only \mono{FALSE}, so \mono{UNKNOWN} does not
-always behave like either other truth value. The ordinary comparison operators
-cannot detect absence, which is why \mono{NULL} has dedicated ones: \mono{IS
-NULL} and \mono{IS NOT NULL}.
+\mono{NULL} marks a value as absent or unknown. Conceptually, it is itself not
+a value but the absence of one. In practice, \mono{NULL} is a special sentinel
+value,\footnote{
+	A sentinel value is a special value marking a condition such as the end of
+	data or a missing result, and it should be distinct from every valid data
+	value.
+}
+which, unlike \mono{0} or the empty string, which are ordinary values of their
+respective types, is distinct from every value of every type. Such unknown
+values have special propagation behavior: Any comparison or arithmetic
+involving \mono{NULL} yields \mono{UNKNOWN} or \mono{NULL} rather than a
+concrete value, for example \mono{NULL = 1} is \mono{UNKNOWN} and \mono{1 +
+NULL} is \mono{NULL}. \mono{UNKNOWN} is a third truth value besides \mono{TRUE}
+and \mono{FALSE}, which are known collectively as three-valued logic (3VL).
+This system requires careful handling of propagation rules and attention to the
+behavior of the value's consumer, to ensure that edge cases produce the
+intended result. For example, \mono{WHERE} keeps only rows whose condition is
+\mono{TRUE}, whereas \mono{CHECK} constraints reject only \mono{FALSE}, so
+\mono{UNKNOWN} does not always behave like either other truth value. The
+ordinary comparison operators cannot detect absence, which is why \mono{NULL}
+has dedicated ones: \mono{IS NULL} and \mono{IS NOT NULL}.
 
 \begin{sqlblock}
 SELECT name FROM users WHERE email IS NULL;
@@ -119,8 +130,8 @@ SELECT name FROM users WHERE email IS NOT NULL;
 \end{sqlblock}
 
 The same idea applies to aggregation, which combines the known inputs and
-cannot process unknown ones, so they skip \mono{NULL}. Where there is nothing
-to combine, the result itself may have undefined semantics, for example
+cannot process unknown ones, therefore skipping \mono{NULL}. Where there is
+nothing to combine, the result itself may have undefined semantics, for example
 \mono{SUM} and \mono{AVG} over an empty set of rows return \mono{NULL}, not
 zero.
 
@@ -154,14 +165,14 @@ This returns one row per user:
 \end{table}
 
 \mono{HAVING} filters groups after aggregation, mirroring how \mono{WHERE}
-filters rows before it, for example \mono{HAVING COUNT(*) > 1} keeps only users
-with more than one order.
+filters rows before it, for example \mono{HAVING COUNT(*) > 1} retains only
+users with more than one order.
 
 \subsubsection{Subqueries}
 
 A query can appear inside another query wherever a value, a list or a table is
 expected. Scalar subqueries in \mono{SELECT} must return a single row with a
-single column, they compute one value per result row:
+single column, computing one value per result row:
 
 \begin{sqlblock}
 SELECT name,
@@ -173,7 +184,7 @@ This returns the name and number of orders for each user. Because the inner
 query refers to the outer row (\mono{users.id}), it is correlated, which means
 it is evaluated once for each outer row. An uncorrelated subquery is
 independent of the outer query and runs only once, for example a subquery on
-the right of \mono{IN}, which must return any number of rows with a single
+the right of \mono{IN}, which must evaluate to any number of rows with a single
 column:
 
 \begin{sqlblock}
@@ -199,16 +210,20 @@ SELECT id, total,
 FROM orders;
 \end{sqlblock}
 
-Scalar functions compute new values from existing ones, for example
+If there is no \mono{ELSE} case and none of the \mono{WHEN} cases apply, the
+result is \mono{NULL}.
+
+Scalar functions compute new values from existing ones, for instance
 \mono{LENGTH(s)} counts characters, \mono{UPPER(s)} and \mono{LOWER(s)} change
 case, and \mono{CAST(x AS TEXT)} converts between types. \mono{COALESCE(a, b,
 ...)} is an example of a variadic scalar function and returns its first
 non-\mono{NULL} argument, commonly used to express defaults:
 
 \begin{sqlblock}
-SELECT users.name, COALESCE(profiles.bio, 'no bio') AS bio
+SELECT users.name, COALESCE(MAX(order.total), 0) AS largest_total
 FROM users
-LEFT JOIN profiles ON profiles.user_id = users.id;
+LEFT JOIN orders ON orders.user_id = users.id
+GROUP BY users.id;
 \end{sqlblock}
 
 \subsubsection{Window functions}
@@ -222,7 +237,8 @@ rows by a value (analogously to \mono{GROUP BY} in aggregation), and
 
 \begin{sqlblock}
 SELECT id, user_id, total,
-       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY total DESC) AS rn
+       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY total DESC)
+           AS rn
 FROM orders;
 \end{sqlblock}
 
@@ -234,11 +250,11 @@ BY}.
 	\centering
 	\begin{tabular}{|c|c|c|c|}
 		\hline
-		\texttt{id} & \texttt{user\_id} & \texttt{total} & \texttt{rn} \\
+		\texttt{id} & \texttt{user\_id}      & \texttt{total} & \texttt{rn} \\
 		\hline
-		1           & 1                 & 42.00          & 2           \\
-		2           & 1                 & 99.50          & 1           \\
-		3           & 2                 & 7.00           & 1           \\
+		1           & \textcolor{pink700}{1} & 42.00          & 2           \\
+		2           & \textcolor{pink700}{1} & 99.50          & 1           \\
+		3           & \textcolor{blue700}{2} & 7.00           & 1           \\
 		\hline
 	\end{tabular}
 	\caption{Orders numbered per user by descending total.}
@@ -267,13 +283,16 @@ a default value, if the schema defines one. Omitting \mono{WHERE} in
 \mono{UPDATE} or \mono{DELETE} affects every row. DML statements between
 \mono{BEGIN} and \mono{COMMIT} form a transaction. Either all of them take
 effect or, if any fails and the transaction is rolled back with
-\mono{ROLLBACK}, none does. This makes transactions atomic.
+\mono{ROLLBACK}, none does. This makes transactions atomic.\footnote{
+	Atomicity describes the property of an operation which is either carried out
+	in full or not at all, with no partial result.
+}
 
 \subsubsection{Defining structure}
 
-The Data Definition Language (DDL) is used to define the tables that DQL reads
-and DML changes. \mono{CREATE TABLE} names a table and declares its columns
-along with their types, as well as constraints, such as foreign keys or
+The Data Definition Language (DDL) is used to define the tables that the DQL
+reads and the DML changes. \mono{CREATE TABLE} names a table and declares its
+columns along with their types, as well as constraints, such as foreign keys or
 nullability. \mono{ALTER TABLE} changes an existing table, for example by
 adding a column, and \mono{DROP TABLE} removes a table with all its rows:
 
