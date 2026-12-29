@@ -40,13 +40,14 @@ within the same enum. Enums values support equality and membership operations
 but no ordering, so they cannot be compared with \mono{<}/\mono{>} or sorted
 with an implicitly derived ordering. Casting to the underlying \mono{Int} or
 \mono{String} or other manual handling provides an orderable type when one is
-needed. The cast rules are described in \cref{sec:query-casts}.
+needed. The cast rules are described in \cref{sec:query-infallible-casts}.
 
 Row references are another query type, but they are tied closely to mutation
 operations on non-owning relationships, therefore they are introduced along
-with mutations in \cref{sec:query-mutations}.
+with mutations in \cref{sec:query-row-references}.
 
 \subsubsection{Literals}
+\label{sec:query-literals}
 
 Literals are syntax for producing specific values of the scalar and composite
 types in a query.
@@ -197,7 +198,7 @@ particular fixed inner \mono{T}, even though it can never hold any value. This
 makes it different from a traditional \mono{NULL} value which is its own
 distinct type and fits anywhere. In cases where the compiler cannot infer the
 inner type of an absent optional, it must be explicitly provided through a type
-annotation, as described in \cref{sec:query-casts}.
+annotation, as described in \cref{sec:query-type-annotations}.
 
 \paragraph{Lists and tuples} \mono{List<T>} and \mono{(T, U, ...)}
 \begin{gqueryblock}

@@ -14,7 +14,7 @@ Operators bind from highest to lowest precedence as follows:
 \begin{enumerate}
 	\item Postfix operations: method calls, tuple access, and casts
 	\item Unary \mono{-}, \mono{!}, and \mono{\&} (row references covered in
-		\cref{sec:query-mutations})
+		\cref{sec:query-row-references})
 	\item \mono{*}, \mono{/}, \mono{\%}, and \mono{mod}
 	\item \mono{+} and \mono{-}
 	\item \mono{<}, \mono{>}, \mono{<=}, and \mono{>=}
@@ -119,7 +119,7 @@ SQLite applies numeric coercion to mixed numeric operands, coercing overflowing
 integers into floats, possibly leading to heterogenously typed column data when
 incrementing integers, for example\autocite{sqlite-docs}. There are no implicit
 coercion mechanisms in Grove, with all conversions explicit through type casts,
-described in \cref{sec:query-casts}.
+described in \cref{sec:query-infallible-casts,sec:query-fallible-casts}.
 
 \begin{sqlblock}
 SELECT downloads + 1.5 AS adjusted FROM releases;
@@ -132,6 +132,7 @@ instead be cast explicitly, as in \mono{(downloads as Dec) +
 1.5}.
 
 \subsubsection{Comparison, equality, and membership}
+\label{sec:query-comparison}
 
 Comparison operators are \mono{==}, \mono{!=},\footnote{
 	Grove opts to use the more common \mono{!=} symbol to represent the not-equal

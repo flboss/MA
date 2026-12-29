@@ -11,10 +11,10 @@ ordinary table (not as a view or virtual table), and every modeled column
 exists on those tables. Additionally, any table declared \mono{WITHOUT ROWID}
 is rejected in the case of the SQLite backend, as Grove's query execution
 requires reliable row identifiers to track record provenance for the purpose of
-mutation operations (see \cref{sec:query-mutations}). Identifiers are matched
-case insensitively, extra tables and columns beyond what is named in the schema
-are allowed, and column order is insignificant. On SQLite, a column named
-\mono{\_rowid\_} is also rejected because it would shadow the rowid
+mutation operations (see \cref{sec:query-mutation-operations}). Identifiers are
+matched case insensitively, extra tables and columns beyond what is named in
+the schema are allowed, and column order is insignificant. On SQLite, a column
+named \mono{\_rowid\_} is also rejected because it would shadow the rowid
 alias\autocite{sqlite-docs}.
 
 Schema conformity verification is mostly confined to structure, with things

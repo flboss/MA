@@ -10,11 +10,11 @@ based on a derived value. In methods with differing variants, the method name
 suffix states which group a particular method belongs to. Methods ending in
 \mono{\_over} evaluate the key expression parameter and return a value computed
 from those results, as in \mono{sum\_over} and \mono{avg\_over} (see
-\cref{sec:query-aggregation}), whereas ones ending in \mono{\_by} evaluate the
-key expression but return or operate on the original elements, as in
-\mono{max\_by}, \mono{min\_by}, \mono{group\_by}, \mono{unique\_by}, and
+\cref{sec:query-aggregation-record-lists}), whereas ones ending in \mono{\_by}
+evaluate the key expression but return or operate on the original elements, as
+in \mono{max\_by}, \mono{min\_by}, \mono{group\_by}, \mono{unique\_by}, and
 \mono{sort\_by} (see
-\cref{sec:query-collection-unique-grouping,sec:query-aggregation,sec:query-sorting-window}).
+\cref{sec:query-collection-unique-grouping,sec:query-aggregation-record-lists,sec:query-sorting}).
 
 \subsubsection{Map}
 
@@ -43,7 +43,7 @@ addressable.
 \label{sec:query-collection-unique-grouping}
 
 A type's equality property is the same value equality used by the \mono{==}
-operator (see \cref{sec:query-expressions}) and \mono{.contains(value)}.
+operator (see \cref{sec:query-comparison}) and \mono{.contains(value)}.
 \mono{.unique()} retains the first occurrence of each distinct value and
 discards the rest, preserving order. \mono{.unique\_by(key)} retains the first
 element for each distinct key derived using the expression.
@@ -92,7 +92,7 @@ example through just another list operation.
 
 \begin{itemize}
 	\item \mono{.flatten()} removes exactly one level of list nesting, as
-		introduced with navigation in \cref{sec:query-navigation}. It can be
+		introduced with navigation in \cref{sec:query-field-navigation}. It can be
 		chained to collapse deeper nesting.
 	\item \mono{.compact()} drops \mono{none} values from a \mono{List<?T>},
 		unwraps the rest and returns \mono{List<T>}, preserving order.

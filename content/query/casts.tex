@@ -10,6 +10,7 @@ into another type. Both operators belong to the postfix group, binding tighter
 than binary and unary operators.
 
 \subsubsection{The \mono{as} operator}
+\label{sec:query-as-operator}
 
 \mono{as} can follow any standard expression and accepts a type expression on
 its right side. Type expressions exist in parallel to normal value expressions
@@ -34,6 +35,7 @@ order-insensitive, for example the type expressions \mono{\{i: Int, s:
 String\}} and \mono{\{s: String, i: Int\}} represent the same type.
 
 \subsubsection{Type annotations}
+\label{sec:query-type-annotations}
 
 When the type of the expression preceding \mono{as} could not be fully inferred
 from the value itself or any of the surrounding context, a type expression
@@ -64,6 +66,7 @@ some(none) as ??Int
 \end{gqueryblock}
 
 \subsubsection{Infallible casts}
+\label{sec:query-infallible-casts}
 
 When the expression is already unambiguous and its type differs from the one provided by \mono{as},
 a runtime type conversion operation is performed if the pair is allowed:
@@ -112,6 +115,7 @@ types, there are methods like \mono{.epoch()}, \mono{.as\_seconds()}, and
 others as detailed in \cref{sec:scalar-methods}.
 
 \subsubsection{Fallible casts}
+\label{sec:query-fallible-casts}
 
 As the fallible counterpart to \mono{as}, \mono{as?} performs a fallible
 conversion and therefore always returns an optional value, evaluating to

@@ -194,7 +194,7 @@ type requiring additional type information.\footnote{
   A simple example of this is a query of an empty list \mono{[]}, by itself,
   whose element type cannot be inferred without additional context. One way of
   supplying this information is a compatible type annotation using \mono{as},
-  described in \cref{sec:query-casts}.
+  described in \cref{sec:query-type-annotations}.
 }
 
 Statements are checked in source order. Each failed statement contributes a
@@ -394,7 +394,8 @@ definitions encode the following specifications:
 Similarly to methods, casts are resolved centrally through a list of valid
 concrete conversions. A type expression after \mono{as} is first resolved into
 a \mono{QueryType}, where resolution then distinguishes two modes,
-corresponding to the two cast kinds described in \cref{sec:query-casts}.
+corresponding to the two cast kinds described in
+\cref{sec:query-infallible-casts,sec:query-fallible-casts}.
 
 A fallible cast using \mono{as?} requires an unambiguous source type, which is
 looked up in the fallible table together with the specified target type,
@@ -403,15 +404,16 @@ is the optional target type.
 
 For an infallible cast using \mono{as}, it is first checked whether the source
 type still contains unknown components, in which case the operation is
-processed as a type annotation (see \cref{sec:query-casts}), supplying extra
-information about the left expression's type, whose new type the specified type
-expression becomes, provided the existing knowledge about it is reconcilable
-without conflicts. The \mono{as} cast is thereby consumed as extra information
-for semantic analysis and does not need to perform any operation at runtime,
-therefore no typed node is emitted for it. If the source expression's type is
-known and the specified target type is distinct from it, the infallible casts
-table is consulted. If a matching infallible conversion from source to target
-type is found, a typed cast node is emitted with the resolved \mono{CastKind}.
+processed as a type annotation (see \cref{sec:query-type-annotations}),
+supplying extra information about the left expression's type, whose new type
+the specified type expression becomes, provided the existing knowledge about it
+is reconcilable without conflicts. The \mono{as} cast is thereby consumed as
+extra information for semantic analysis and does not need to perform any
+operation at runtime, therefore no typed node is emitted for it. If the source
+expression's type is known and the specified target type is distinct from it,
+the infallible casts table is consulted. If a matching infallible conversion
+from source to target type is found, a typed cast node is emitted with the
+resolved \mono{CastKind}.
 
 \subsubsection{Mutations validation}
 \label{sec:mutation-type-checking}
@@ -448,7 +450,7 @@ Mutation statement validation enforces that an \mono{update} or \mono{delete}
 target must be a schema record or a list of schema records with row provenance,
 as they operate on the rows themselves, while an \mono{insert} target must be a
 list of schema records with collection provenance, described in more detail in
-\cref{sec:query-mutations}.
+\cref{sec:query-mutation-operations}.
 
 As part of the argument of \mono{update} and \mono{insert} is the only place
 where row reference construction using \mono{\&} is allowed by the type

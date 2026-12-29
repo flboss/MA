@@ -46,9 +46,9 @@ Primary expressions fill the leaves of the parsed syntax tree, covering literal
 tokens, identifiers, enum variants, arrays, tuples and grouped expressions,
 struct literals, \mono{some(...)}, numeric type constants, and conditionals.
 Type expressions appearing after a cast are parsed separately into a small type
-syntax tree as described in \cref{sec:query-casts}. Parentheses expressing
-syntactic grouping are not carried into the syntax tree, as the tree structure
-itself expresses their grouping function.
+syntax tree as described in \cref{sec:query-as-operator}. Parentheses
+expressing syntactic grouping are not carried into the syntax tree, as the tree
+structure itself expresses their grouping function.
 
 The following heavily simplified sketch illustrates this layered expression
 parser based on the recursive descent parsing technique. Each function calls

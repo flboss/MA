@@ -4,6 +4,7 @@
 \label{sec:query-mutations}
 
 \subsubsection{Mutation operations and storage provenance}
+\label{sec:query-mutation-operations}
 
 \mono{.insert(...)}, \mono{.update(...)}, and \mono{.delete()} are mutations,
 written as methods on qualifying expressions, which must fulfill specific
@@ -73,6 +74,7 @@ through its storage backend interface (see
 \cref{sec:execution-writetxn-trait}).
 
 \subsubsection{Row references}
+\label{sec:query-row-references}
 
 A row reference points to an existing stored row without copying it or carrying
 any of its data. It is created with the unary \mono{\&} operator inside
