@@ -20,13 +20,13 @@ instead of basing its grammar on that of the English language, and combines it
 with a strict type system, through which queries are verified against a
 declared schema before execution, catching type errors, invalid operations, and
 many accidental mistakes at compile time instead of at runtime. In addition to
-the usual scalar types, Grove introduces specialized \mono{Dec},
+the usual scalar types, Grove also introduces specialized \mono{Dec},
 \mono{Instant}, and \mono{Duration} types for exact decimal and temporal
 values.
 
-The data model Grove queries are written against also differs from the flat
-table model of relational databases (\cref{sec:relational-model}), representing
-the underlying relational storage as a hierarchical ownership graph, instead of
+The data model Grove queries are written against differs from the flat table
+model of relational databases (\cref{sec:relational-model}), representing the
+underlying relational storage as a hierarchical ownership graph, instead of
 exposing tables and arbitrary joins directly. Declared roots serve as query
 entry points and ownership anchors, with records owning their child records
 when related through owning relationships, while non-owning relationships form
@@ -71,8 +71,8 @@ contains instructions for building and running the command-line tool.
 \subsection{Project name}
 \label{sec:project-name}
 
-Grove is named after the English word for a small group of trees growing close
-together. This name was chosen because the data model is built around a group
+Grove (pronounced {\ipafont/ɡroʊv/}) is named after the English word for a small
+group of trees growing close together. This name was chosen because the data model is built around a group
 of interconnected tree graphs, with declared roots and owning relationships
 forming hierarchies, while non-owning relationships link the distinct trees
 into a connected graph.
