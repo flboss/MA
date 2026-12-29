@@ -9,21 +9,16 @@ storage backend through the primary \mono{Storage} trait which any backend must
 implement, used for reads and for opening write transactions, with the
 secondary \mono{WriteTxn} trait exposing mutation primitives. Storage requests
 refer to validated schema identifiers for structs, fields, and relationships,
-as well as opaque row keys issued by the backend itself. Within the backend,
-the request's parameters are resolved into their underlying tables, columns,
-and relationships between them as indicated by the schema mappings.
+as well as the opaque row keys issued by the backend itself. Within the
+backend, the request's parameters are resolved into their underlying tables,
+columns, and relationships between them as indicated by the schema mappings.
 
 \subsubsection{\mono{Storage~}trait}
 
 \begin{rustblock}
-pub struct Row {
-    pub rowid: Key,
-    pub values: Vec<Val>,
-}
-
 pub trait Storage {
     // Fetch a root's records with a subset of their fields
-    // and considering fetch constraints
+    // and while considering fetch constraints
     fn fetch(
         &self,
         struct_id: StructId,
@@ -31,9 +26,9 @@ pub trait Storage {
         constraints: &FetchConstraints,
     ) -> Result<Vec<Row>, ExecError>;
 
-    // Fetch records belonging to a set of parents through a
-    // relationship, with a subset of their fields
-    // and considering fetch constraints
+    // Fetch records belonging to a particular set of parents through
+    // a relationship, with a subset of their fields
+    // and while considering fetch constraints
     fn fetch_related(
         &self,
         rel: RelationId,
@@ -48,6 +43,11 @@ pub trait Storage {
         &self,
     ) -> Result<Box<dyn WriteTxn + '_>, ExecError>;
 }
+
+pub struct Row {
+    pub rowid: Key,
+    pub values: Vec<Val>,
+}
 \end{rustblock}
 
 The storage trait\footnote{
@@ -55,17 +55,18 @@ The storage trait\footnote{
   be understood as similar in role to interfaces in many object-oriented
   languages.
 }
-interface is narrow and positional, with the the values of a
-returned row corresponding exactly to the requested fields, in their request
-order. Relationship endpoint fields are invalid as value slots in \mono{fetch},
-they are read only through \mono{fetch\_related}. Storage backends are required
-to apply fetch constraints exactly as requested for correctness to be
+interface is narrow and positional, with the the values of a returned row
+corresponding to the requested fields, in their request order. Relationship
+endpoint fields are invalid as value slots in \mono{fetch}, they are read only
+through \mono{fetch\_related}. Storage backends are required to apply fetch
+constraints exactly as requested by the executor for correctness to be
 maintained. A related fetch returns its rows grouped per requested parent,
-which is encoded positionally as well, with the same order as the parent keys.
-The \mono{fetch\_from\_first} direction flag indicates which endpoint of the
-provided relationship is being navigated, and thereby which table's rows the
-parent keys identify. A row key is an opaque identifier that is required to
-remain stable for the lifetime of the open backend connection.
+which is encoded positionally as well, with the grouped order matching that of
+the supplied parent row keys. The \mono{fetch\_from\_first} direction flag
+indicates which endpoint of the provided relationship is being navigated, and
+thereby which table's rows the parent keys identify and which side is being
+requested. A row key is an opaque identifier that the backend must guarantee
+will remain stable for the lifetime of the open backend connection.
 
 \subsubsection{\mono{WriteTxn~}trait}
 \label{sec:execution-writetxn-trait}
@@ -73,7 +74,11 @@ remain stable for the lifetime of the open backend connection.
 The \mono{Storage} trait's \mono{begin\_write} method is used to initiate and
 obtain a handle to a write transaction. Its default implementation reports
 \mono{Unsupported}, allowing a hypothetical read-only backend to omit mutations
-support entirely. The returned transaction handle is a boxed trait object
+support entirely. The returned transaction handle is a boxed trait object\footnote{
+  Rust's \mono{Box<T>} smart pointer allocates its contained value on the heap,
+  providing the necessary pointer indirection for the type-erased trait object
+  to support dynamic method calls dispatch.
+}
 implementing the \mono{WriteTxn} trait, whose concrete type is determined by
 the backend. Through this handle, the executor is able to invoke the trait
 methods, whose signatures are listed here in a simplified form:
@@ -104,7 +109,7 @@ methods, whose signatures are listed here in a simplified form:
 %     fn rollback(&mut self) -> Result<(), ExecError>;
 % }
 
-\begin{rustblock}
+\begin{rustblocklong}
 pub trait WriteTxn {
     // Insert a single root record
     fn insert_row(struct_id, fields: &[(FieldId, Val)])
@@ -113,17 +118,17 @@ pub trait WriteTxn {
     fn insert_rows(struct_id, rows: &[Vec<(FieldId, Val)>])
                               -> Result<Vec<Key>, ExecError>;
     // Insert a single owned record
-    fn insert_row_with_parent(struct_id, fields, rel_id, parent: Key, /* ... */)
-                              -> Result<Key, ExecError>;
+    fn insert_row_with_parent(struct_id, fields, rel_id, parent: Key,
+        /* ... */)            -> Result<Key, ExecError>;
     // Insert several owned records
-    fn insert_rows_with_parent(struct_id, rows, rel_id, parent: Key, /* ... */)
-                              -> Result<Vec<Key>, ExecError>;
+    fn insert_rows_with_parent(struct_id, rows, rel_id, parent: Key,
+        /* ... */)            -> Result<Vec<Key>, ExecError>;
     // Update a record's fields
     fn update_row(struct_id, target: Key, fields)
                               -> Result<(), ExecError>;
     // Create non-owning links (direct FK or join table)
-    fn link_row_refs(field_id, source: Key, targets: &[RowOrigin], mode)
-                              -> Result<(), ExecError>;
+    fn link_row_refs(field_id, source: Key, targets: &[RowOrigin],
+        mode)                 -> Result<(), ExecError>;
     // Delete several records
     fn delete_rows(struct_id, targets: &[Key])
                               -> Result<(), ExecError>;
@@ -136,11 +141,11 @@ pub trait WriteTxn {
     // Delete array data storage of several records
     fn delete_array_field(field_id, targets: &[Key])
                               -> Result<(), ExecError>;
-
+    // Commit or roll back the transaction (invalidating the handle)
     fn commit(&mut self) -> Result<(), ExecError>;
     fn rollback(&mut self) -> Result<(), ExecError>;
 }
-\end{rustblock}
+\end{rustblocklong}
 
 Write transactions expose primitive operations for inserting one or several
 rows, optionally attached to a parent key, updating a row, linking row
@@ -156,7 +161,7 @@ provided mutation primitives to implement Grove's mutations behavior. As with
 the read operations, it assumes every implemented primitive is honored exactly,
 with indicators of invalid data such as missing rows, null join keys, or
 affected-row count mismatches expected to be reported as data integrity errors
-rather than being silently ignored.
+and rolled back.
 
 Read requests issued while a write transaction is active must observe previous
 writes on the same transaction, in order for expressions in a query to see
@@ -174,20 +179,20 @@ Most scalar types map losslessly to native SQLite storage classes as which they
 are represented in storage: \mono{Int} and \mono{Bool} as \mono{INTEGER},
 \mono{Float} as \mono{REAL}, \mono{String} as \mono{TEXT}, and \mono{Bytes} as
 \mono{BLOB}\autocite{sqlite-docs}. The exceptions are \mono{Dec},
-\mono{Instant}, and \mono{Duration}, which have no native SQLite representation
-that would preserve both their exact values and their ordering, requiring them
-to be encoded in another format before being passed to the SQL storage. Grove
-defines binary encodings implemented in the \mono{grove-codec} crate,
-converting values of these types into a lossless binary representation with two
-especially relevant properties:
+\mono{Instant}, and \mono{Duration}, for which there is no native SQLite
+representation that would preserve both their exact values and their ordering,
+requiring them to be encoded in another format before being passed to the SQL
+storage. Grove defines binary encodings implemented in the \mono{grove-codec}
+crate, converting values of these types into a lossless binary representation
+with two especially relevant properties:
 
 \begin{itemize}
   \item Any value that would be considered equal in its native form is
       represented by identical encoded bytes, meaning whether two binary
       representations are identical indicates value equality and inequality.
-  \item The encoded values follow a bytewise lexicographic order with respect
-      to their unencoded values, allowing binary bytewise comparison to
-      determine which unencoded value is greater.
+  \item The encoded values follow a bytewise lexicographic order matching their
+      native value order, allowing binary bytewise comparison to determine
+      which value is greater without decoding it.
 \end{itemize}
 
 With the byte sequences chosen such that lexicographic byte comparison is
@@ -199,7 +204,7 @@ powered by \mono{memcmp()}.
 An encoded \mono{Dec} occupies 13 bytes. Internally, the decimal value being
 encoded consists of a sign, a 96-bit integer mantissa, and a scale in the range
 between 0 and 28, indicating how many decimal places there are, so the
-represented number is \mono{mantissa}~$\cdot 10^{-\mathit{scale}}$. Before
+represented number is $\mathit{mantissa}\cdot 10^{-\mathit{scale}}$. Before
 encoding, the value is initially normalized by removing trailing fractional
 zeros and replacing negative zero with positive zero. A nonzero value with $d$
 mantissa digits and scale $s$ can be written in scientific notation as
@@ -209,7 +214,6 @@ before the decimal point. The exponent $e = d - 1 - s$ therefore lies between
 $-28$ and $+28$, and along with the new significand in the range $[1,10)$, is
 used for the further encoding steps.
 
-% TODO: bias footnote
 The significand $s$ is fixed to a consistent length of exactly 29 decimal
 digits by appending zeroes, placing the value in the form $s' \cdot 10^{e}$
 with $1 \le s' < 10$ and 28 fractional digits. The significand consisting of 29
@@ -217,17 +221,21 @@ decimal digits requires 97 bits to represent, since $10^{29}$ slightly exceeds
 $2^{96}$. Aligning the 97-bit significand towards the back of 13 bytes in
 big-endian order, it occupies the first byte's last bit, as well as the
 remaining twelve bytes in full. The seven free bits in the first byte are
-enough to store a sign bit, and the exponent biased by 28 as a six-bit value in
-the range $[0,56]$, thereby representing the full decimal value in 13 bytes.
-Zero has the encoding of \mono{0x80}, followed by twelve zero bytes, placing it
-between the positive and negative ranges. For negative values, all thirteen
-bytes are bitwise complemented, with the first bit indicating a negative value
-when it is \mono{0}.
+enough to store a sign bit, and the exponent biased\footnote{
+  Biasing refers to the practice of adding a constant offset to a signed value,
+  so that it can be represented as an unsigned one while preserving its order.
+}
+by 28 as a six-bit value in the range $[0,56]$, thereby representing the full
+decimal value in 13 bytes, visualized in \cref{fig:encoding-layout}. For
+negative values, all thirteen bytes are bitwise complemented, with the first
+bit indicating a negative value when it is \mono{0}. Zero has the encoding of
+\mono{0x80}, followed by twelve zero bytes, placing it between the positive and
+negative ranges.
 
 This arrangement by transforming the value into normalized scientific form and
-placing the exponent before the significand produces a binary representation
-which ensures that bytewise lexicographic order matches numeric order. In
-normalized scientific form, every number with exponent $e$ lies in
+placing the exponent before the significand in memory produces a binary
+representation which ensures that bytewise lexicographic order matches numeric
+order. In normalized scientific form, every number with exponent $e$ lies in
 $[10^{e},10^{e+1})$, so every number with a larger exponent is strictly greater
 than every number with a smaller exponent. Because the biased exponent is
 stored ahead of the significand, byte comparison first groups values by
@@ -235,21 +243,21 @@ exponent, only then comparing their significands. Additionally, the fixed
 length padding ensures that within a group of values sharing the same exponent,
 all significands have the same number of digits, such that comparison of their
 big-endian bit patterns yields their values' numeric order. Defining negative
-encodings as the bitwise complement of their positive counterpart, the ordering
-of their magnitudes and significands is reversed, placing negative values below
-zero, with more negative values ordered before less negative ones.
+encodings as the bitwise complement of their positive counterparts, the
+ordering of their magnitudes and significands is reversed, placing negative
+values below zero, with more negative values ordered before less negative ones.
 
 \mono{Instant} and \mono{Duration} share a simpler 12-byte layout, as both are
 represented internally by a 64-bit signed number of whole seconds, and a 32-bit
 unsigned nanosecond remainder, which is always below one second. The first
-eight bytes store the seconds in big-endian order, with bias by flipping the
-sign bit, and the last four bytes encode the nanoseconds in big-endian order
-without any further transformations. This needs no further transformations,
-because the internal temporal values already normalize negative subsecond
-values by subtracting a whole second and representing the difference as a
-non-negative nanosecond remainder, for example converting $-1.5$ seconds to
-$-2$ seconds plus $0.5$ seconds. That way, comparing the seconds first, then
-the nanoseconds is equivalent to comparing the values.
+eight encoded bytes store the seconds in big-endian order, biased by flipping
+the sign bit, and the last four bytes encode the nanoseconds in big-endian
+order. This needs no further transformations, because the internal temporal
+values already normalize negative subsecond values by subtracting a whole
+second and representing the difference as a non-negative nanosecond remainder,
+for example converting $-1.5$ seconds to $-2$ seconds plus $0.5$ seconds. That
+way, comparing the seconds first, then the nanoseconds is equivalent to
+comparing the native values.
 
 \begin{figure}[H]
 	\centering
@@ -258,12 +266,12 @@ the nanoseconds is equivalent to comparing the values.
 	\label{fig:encoding-layout}
 \end{figure}
 
-During decoding of \mono{Dec} bytes, the fixed length of each encoding is
-validated, negative values are restored by complementing them, the exponent and
+During decoding of \mono{Dec} blobs, the encoding's fixed length is asserted,
+negative values are restored by complementing them, the exponent and
 significand are extracted and their range is checked, and a 96-bit mantissa
 with a scale between 0 and 28 is reconstructed by stripping the trailing zero
 alignment padding and performing the described encoding transformation in
 reverse. Values decoded from the temporal byte layout are checked for a valid
 nanosecond range and a representable total instant or duration range. Malformed
-blobs in any scenario are reported as data integrity errors with the affected
-field context.
+blobs in any scenario are reported as data integrity errors by the storage with
+the affected field context.

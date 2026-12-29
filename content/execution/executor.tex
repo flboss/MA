@@ -10,8 +10,8 @@ name, method, cast, and mutation target has already been resolved and
 validated, the executor does not re-check types or look up source names, it
 relies on the invariants established during compilation, violations of which
 are reported as internal runtime errors, should they occur. An invocation of
-the executor also receives also receives a fixed \mono{now} timestamp used for
-all time-dependent literals in the turn, as well as an \mono{ExecOptions} value
+the executor also receives a fixed \mono{now} timestamp used for all
+time-dependent literals in the turn, as well as an \mono{ExecOptions} value
 controlling pushdown, binding materialization, read-only mode, and rollback
 behavior.
 
@@ -21,14 +21,20 @@ storage, the validated schema, and owns an \mono{Env} carrying bindings used
 for all evaluations, which allows committed \mono{let} bindings to persist
 across separately-compiled turns in interactive use. Each turn is evaluated
 inside an \mono{EvalCtx}, which is an ephemeral context holding the mutable
-environment, the turn's fixed current time, a string interner for record field
-names, and the pushdown plan. The environment consists of a stack of scopes
-mapping interned field names to values, which is used to resolve identifier
-nodes using their lexical depth resolved by the type checker, enabling to jump
-directly to the correct scope instead of searching by name. The element
-placeholder nesting depth determining which of \mono{\$}, \mono{\$\$}, and so
-on to use is tracked alongside the scope stack.
-% TODO: interner footnote
+environment, the turn's fixed current time, a string interner\footnote{
+  String interning describes the process of storing only one canonical copy of
+  each distinct string value, reusing references to it everywhere. Besides
+  saving memory, this decreases the cost of comparison and hashing, since the
+  values can be compared by pointer equality. An interner is worth the
+  infrastructure in this case, because of the repetitive nature of record field
+  names when there is a large number of records with matching shape.
+}
+for record field names, and the pushdown plan. The environment consists of a
+stack of scopes mapping interned field names to values, which is used to
+resolve identifier nodes using their lexical depth resolved by the type
+checker, enabling to jump directly to the correct scope instead of searching by
+name. The element placeholder nesting depth determining which of \mono{\$},
+\mono{\$\$}, and so on to use is tracked alongside the scope stack.
 
 \subsubsection{Runtime values}
 
@@ -48,6 +54,16 @@ pub enum Val {
     Ref { field: FieldId, parent: Key },
 }
 
+pub struct ListVal {
+    pub items: Vec<Val>,
+    pub origin: Option<CollectionOrigin>,
+}
+
+pub struct RecordVal {
+    pub fields: Vec<(Rc<str>, Val)>,
+    pub origin: Option<RowOrigin>,
+}
+
 pub struct RowOrigin {
     pub struct_id: StructId,
     pub key: Key,
@@ -60,23 +76,24 @@ pub enum CollectionOrigin {
 \end{rustblocklong}
 
 A \mono{Key} is an opaque, backend-specific storage row identifier, for which,
-in the case of the SQLite backend, its row IDs are used. The fields a record is
-holding are optionally annotated with a \mono{RowOrigin}, and analogously a
-list carries an optional \mono{CollectionOrigin}, identifying the root or
-relationship collection it was materialised from. This hidden metadata is
-attached on storage fetch and ignored by all value equality, ordering, and
-display, other than for the purpose of its propagation, existing solely for
-evaluation of mutation targets and row references.
+in the case of the SQLite backend, its row IDs are used. A record is optionally
+annotated with a \mono{RowOrigin}, and analogously a list carries an optional
+\mono{CollectionOrigin}, identifying the root or relationship collection it was
+materialised from. This hidden metadata is attached on storage fetch and
+ignored by all value equality, ordering, operations, and display, other than
+for the purpose of its propagation, existing solely for evaluation of mutation
+targets and row references.
 
-There are two separate value variants representing distinct kinds of references
-which should not be confused. One is \mono{Val::Ref}, representing an
-unresolved link, consisting of the relationship endpoint field, and the parent
-row key whose value it represents once navigated. It is not yet a usable value,
-only being materialized when navigated, in practice this is used for lazily
-resolved non-owning links, resolving into either a single record or a list of
-them. The other reference \mono{Val::RowRef} is an opaque reference to a stored
-row created by the \mono{\&} operator for use in mutation arguments, as
-discussed in \cref{sec:query-mutations}.
+There are two similarly named but separate value variants representing distinct
+kinds of references which should not be confused. One is \mono{Val::Ref},
+representing an unresolved link, which consists of the relationship endpoint
+field, and the parent row key whose value it represents once navigated. It is
+not yet a usable value, only being materialized when navigated, in practice
+this is used for lazily resolved non-owning links, evaluating into either a
+single record or a list of them once accessed in a query. The other reference
+\mono{Val::RowRef} is an opaque reference to a stored row created by the
+\mono{\&} operator for use in mutation arguments, as discussed in
+\cref{sec:query-mutations}.
 
 A runtime value does not carry its full type information, only what is
 inherently present due to its data. For example, non-relationship record fields
@@ -92,22 +109,22 @@ requested record or records according to the liveness requirements, initially
 placing unresolved references for its further relationship endpoints.
 Non-owning references are resolved lazily, only being fetched on demand when a
 field access, method call or projection requires them, whereas owning
-references are resolved eagerly at explicit boundaries, such as materialized
+descendants are resolved eagerly at explicit boundaries, such as materialized
 \mono{let} bindings, the query's final result, structural comparisons, and
 before evaluating scoped methods and projections, always following liveness
 information.
 
 Related data is fetched in batches wherever possible, rather than individually
-calling the storage backend for per parent. When a relationship navigation over
-a list of records triggers a database read, it passes the relationship, the
-navigation direction, the collected list of parent keys, the requested fields,
-and pushdown constraints, if present, to storage, where a single batched fetch
-is executed and target rows are returned, grouped per parent in the same order
-as the input keys. The executor zips these groups of rows with their parents,
+calling the storage backend per parent. When a relationship navigation over a
+list of records triggers a database read, the relationship, the navigation
+direction, the collected list of parent keys, the requested fields, and
+pushdown constraints, if present, are passed to storage, where a single batched
+fetch is executed and target rows are returned for all the records at one time,
+grouped per parent. The executor zips these groups of rows with their parents,
 preserving empty groups, and wraps single or optional relationships according
 to their declared cardinality. Each list of related records receives a
-\mono{CollectionOrigin::Ref} pointing back to its parent row, with the records
-themselves carrying their own row origins.
+\mono{CollectionOriginKind::Ref} pointing back to its parent row, with the
+records themselves carrying their own row origins.
 
 The same batching principle applies to other situations, such as owning
 references inside scoped expressions. Before a projection or a scoped
@@ -119,8 +136,8 @@ batch and spliced into the records, so that scoped operations like filters,
 maps, and projections do not end up triggering a related fetch per element.
 Projection output records themselves are constructed without storage origin
 annotations, and reference fields appearing directly in the projected output
-values are resolved only one level deep batched per field, to allow for further
-field navigation.
+values are resolved only one level deep, batched per field, to allow for
+further field navigation without unnecessarily materializing all descendants.
 
 \subsubsection{Runtime errors}
 \label{sec:execution-errors}
@@ -133,25 +150,24 @@ phases, with the possible variants being:
   \item \mono{Abort} represents a data-dependent failure of an otherwise valid
       query, caused by an operation with documented abort cases, such as
       unwrapping \mono{none}, integer overflow under checked arithmetic
-      configuration, division or remainder by zero, or an invalid window bound.
-      It is the only runtime error kind carrying a source span, allowing it to
-      be displayed similarly to a compiler diagnostic relating to a specific
-      source location.
-  \item \mono{Integrity} errors are reported when stored data or storage
-      results violate the schema or another contract, including mismatched
-      storage classes, invalid underlying enum values, malformed encoded blobs,
-      partial absence in composite values, or a set of related rows
-      incompatible with the relationship's cardinality.
+      configuration, division or remainder by zero, or an invalid (negative)
+      window bound. It is the only runtime error kind carrying a source span,
+      allowing it to be displayed similarly to a compiler diagnostic relating
+      to a specific source location.
+  \item \mono{Integrity} errors are reported when underlying stored data or
+      storage results violate the schema or another contract, including
+      mismatched storage classes, invalid underlying enum values, malformed
+      encoded blobs, partial absence in composite values, or a set of related
+      rows incompatible with the relationship's cardinality.
   \item \mono{Storage} indicates storage backend or database connection
       failures.
   \item \mono{Internal} reports broken compiler or executor invariants that no
-      input should be able to trigger, indicating a miscompilation or executor
-      bug.
-  \item \mono{ReadOnly} indicates a mutation was attempted in read-only mode or
-      on a read-only connection.
+      input should be able to trigger, indicating a query miscompilation or
+      executor bug.
+  \item \mono{ReadOnly} indicates a mutation was attempted in read-only mode.
 \end{itemize}
 
 Errors are propagated immediately through evaluation, so that a turn produces
 either a complete result or an error. On error occurrence, the session rolls
 back the transaction and discards the turn's bindings, restoring the last known
-valid state.
+valid state if there is a persistent session.
