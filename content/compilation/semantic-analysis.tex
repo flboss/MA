@@ -155,7 +155,7 @@ types, as well as propagate additional information obtained through parent
 shape requirements or siblings' inferred types, to extend and resolve a
 previously ambiguous component (\mono{Unknown}) in one of its children's types:
 
-\begin{rustblock}
+\begin{rustblocklong}
 pub(super) fn types_compatible(
     a: &mut QueryType,
     b: &mut QueryType,
@@ -185,7 +185,7 @@ pub(super) fn types_compatible(
         (a, b) => a == b,
     }
 }
-\end{rustblock}
+\end{rustblocklong}
 
 After the final result expression is inferred, a separate checking pass is run
 on it, which unifies the expression's type with its expected type, propagating

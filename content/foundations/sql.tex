@@ -201,7 +201,7 @@ SELECT * FROM (SELECT * FROM users WHERE name <> 'Bob') AS filtered;
 \subsubsection{Row-level computation}
 
 \mono{CASE} chooses a value per row from a chain of conditions:
-
+\par\nopagebreak[4]
 \begin{sqlblock}
 SELECT id, total,
        CASE WHEN total >= 100 THEN 'large'

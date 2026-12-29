@@ -81,6 +81,7 @@ interpreted as $765.43\cdot 10^{-12}$. Decimal literals are able to retain up
 to 28 significant decimal digits with full precision.
 
 \paragraph{Strings} \mono{String}
+\par\nopagebreak[4]
 \begin{gqueryblock}
 "hello"
 "line\nbreak"
@@ -135,6 +136,7 @@ Boolean are supported as a native type with the variants \mono{true} and
 \mono{false}.
 
 \paragraph{Point in time} \mono{Instant}
+\par\nopagebreak[4]
 \begin{gqueryblock}
 @2026
 @2026-08
@@ -254,7 +256,7 @@ represents any value of type \mono{String}.
 Case conversion uses \mono{.to\_upper()} and \mono{.to\_lower()}, and whitespace
 can be trimmed with \mono{.trim()}, \mono{.trim\_left()} and
 \mono{.trim\_right()}.
-
+\par\nopagebreak[4]
 \begin{gqueryblock}
 "GrOvE".to_lower()               // "grove"
 "grove".to_upper()               // "GROVE"
@@ -311,7 +313,7 @@ A \mono{Duration} supports \mono{.as\_seconds()}, \mono{.as\_minutes()},
 \mono{.as\_hours()}, \mono{.as\_days()}, each yielding the total timespan in
 terms of the respective unit as a \mono{Dec}. \mono{.abs()} returns the value
 with a positive sign.
-
+\par\nopagebreak[4]
 \begin{gqueryblock}
 #1h30m.as_minutes()              // 90.0
 #75s.as_minutes()                // 1.25

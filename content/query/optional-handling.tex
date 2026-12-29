@@ -11,7 +11,7 @@ methods for inspecting, extracting, and transforming optional values.
 
 \mono{.is\_some()} and \mono{.is\_none()} return a \mono{Bool}, indicating
 whether a value is present.
-
+\par\nopagebreak[4]
 \mono{.unwrap()} returns the inner value, aborting if it is absent. It should
 therefore generally only be used when there is contextual knowledge
 guaranteeing its presence, or if its absence indicates an unexpected scenario
@@ -77,6 +77,7 @@ enum Option<T> {
 }
 \end{rustblock}
 and Haskell's \mono{Maybe a}:
+\par\nopagebreak[4]
 \begin{haskellblock}
 data Maybe a
   = Just a

@@ -7,7 +7,7 @@ The package registry example schema is used in fragments throughout
 \cref{sec:schema} to introduce different constructs, and unchanged in the
 remaining sections as a unified schema for query examples. A visualization of
 the relationships and ownership graph is shown in \cref{fig:schema-graph}, and
-the full schema is listed below.
+the full schema is listed in the following pages.
 
 \begin{figure}[H]
     \centering
@@ -102,7 +102,6 @@ struct Dependency {
     constraint: (VersionOp, String)@(constraint_op, version_req),
     optional: Bool,
 }
-
 struct Artifact {
     release: &Release,
     filename: String,

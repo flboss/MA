@@ -13,7 +13,7 @@ for it to be interpreted correctly by the lexer, for example \mono{`prev`}. The
 number of columns occupied by a field depends on its type, with scalars fitting
 in a single column, while composite values occupy several.
 
-Grove supports eight distinct scalar types:
+Grove supports eight distinct scalar types, listed in \cref{tab:scalar-types}:
 
 \begin{table}[H]
     \centering
@@ -56,7 +56,7 @@ value which does not match the declared type results in a data integrity error
 when the affected row is read by a query. The schema does not rely on column
 affinity to enforce types.
 
-\begin{gschemablock}
+\begin{gschemablocklong}
 struct Package {
     name: String,
     summary: String @description,
@@ -78,7 +78,7 @@ struct Advisory {
     cvss: Dec,
     published: Instant,
 }
-\end{gschemablock}
+\end{gschemablocklong}
 
 \medskip
 The optional \mono{config} block sets policies for numeric evaluation:

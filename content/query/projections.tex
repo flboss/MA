@@ -3,7 +3,7 @@
 \subsection{Projections}
 \label{sec:query-projections}
 
-Projection, written using curly braces as a postfix, shape new records from
+Projections, written using curly braces as a postfix, shape new records from
 existing ones. The operation is defined for a single record, as well as a list
 of records, in which case the projection is applied individually for every
 element.
@@ -11,7 +11,7 @@ element.
 In its most basic form, a projection names a set of fields to retain from the
 value it is applied on, discarding all others. An empty projection \mono{\{\}}
 is rejected.
-
+\par\nopagebreak[4]
 \begin{gqueryblock}
 packages { name, summary }    // { name: String, summary: ?String }
 packages { }                  // error: empty projection

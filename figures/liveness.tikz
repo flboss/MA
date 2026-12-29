@@ -42,12 +42,12 @@
     \draw[arrow] (pkg.east) -- node[phase, above=2pt, align=center] {owning relationship\\access} (rel.west);
 
     % syntax tree with requirement propagation
-    \node[tnode] (root) at (0,-4.8) {Projection};
-    \node[tntrigger] (pkgbase) at (-5.2,-6.35) {packages};
-    \node[tnodeused] (name) at (-1.8,-6.35) {name};
-    \node[tnode] (inner) at (2.2,-6.35) {Projection};
-    \node[tntrigger] (relbase) at (0.6,-7.85) {releases};
-    \node[tnodeused] (version) at (4.2,-7.85) {version};
+    \node[tnode] (root) at (0,-4.6) {Projection};
+    \node[tntrigger] (pkgbase) at (-5.2,-6.15) {packages};
+    \node[tnodeused] (name) at (-1.8,-6.15) {name};
+    \node[tnode] (inner) at (2.2,-6.15) {Projection};
+    \node[tntrigger] (relbase) at (0.6,-7.65) {releases};
+    \node[tnodeused] (version) at (4.2,-7.65) {version};
 
     \draw[arrow] (root) -- node[needlbl, above=1pt] {Narrow} (pkgbase);
     \draw[arrow] (root) -- node[needlbl, above=1pt] {Whole} (name);

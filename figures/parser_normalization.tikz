@@ -67,25 +67,25 @@
         \node[ast] at (5.3,-0.18) {Expr::Projection \{ items: [a],\\~~~~~~~~~~~~~~~spread: Some(index) \}};
     \end{scope}
 
-    % base.update({...});
-    \begin{scope}[shift={(0,-10.47)}]
-        \draw[rowbg] (0,0) rectangle (12.4,-1.85);
-        \draw[divider] (5.15,-0.05) -- (5.15,-1.80);
-        \coordinate (r6s) at (0.65,-0.36);
-        \parsertok{r6a}{r6s}{base}{Ident}
-        \parsertok{r6b}{r6a.east}{.}{Dot}
-        \parsertok{r6c}{r6b.east}{update}{Ident}
-        \parsertok{r6d}{r6c.east}{(}{LParen}
-        \parsertok{r6e}{r6d.east}{\{}{LBrace}
-        \parsertok{r6f}{r6e.east}{...}{TripleDot}
-        \parsertok{r6g}{r6f.east}{\}}{RBrace}
-        \parsertok{r6h}{r6g.east}{)}{RParen}
-        \parsertok{r6i}{r6h.east}{;}{Semicolon}
-        \node[ast] at (5.3,-0.18) {Statement::Mutation(\\~~~~Update \{ base, arg \}\\)};
-    \end{scope}
+    % % base.update({...});
+    % \begin{scope}[shift={(0,-10.47)}]
+    %     \draw[rowbg] (0,0) rectangle (12.4,-1.85);
+    %     \draw[divider] (5.15,-0.05) -- (5.15,-1.80);
+    %     \coordinate (r6s) at (0.65,-0.36);
+    %     \parsertok{r6a}{r6s}{base}{Ident}
+    %     \parsertok{r6b}{r6a.east}{.}{Dot}
+    %     \parsertok{r6c}{r6b.east}{update}{Ident}
+    %     \parsertok{r6d}{r6c.east}{(}{LParen}
+    %     \parsertok{r6e}{r6d.east}{\{}{LBrace}
+    %     \parsertok{r6f}{r6e.east}{...}{TripleDot}
+    %     \parsertok{r6g}{r6f.east}{\}}{RBrace}
+    %     \parsertok{r6h}{r6g.east}{)}{RParen}
+    %     \parsertok{r6i}{r6h.east}{;}{Semicolon}
+    %     \node[ast] at (5.3,-0.18) {Statement::Mutation(\\~~~~Update \{ base, arg \}\\)};
+    % \end{scope}
 
     % if c { a } else { b }
-    \begin{scope}[shift={(0,-12.42)}]
+    \begin{scope}[shift={(0,-10.47)}]  % (0,-12.42)
         \draw[rowbg] (0,0) rectangle (12.4,-1.45);
         \draw[divider] (5.15,-0.05) -- (5.15,-1.40);
         \coordinate (r7s) at (0.65,-0.36);

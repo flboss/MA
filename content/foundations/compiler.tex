@@ -29,7 +29,7 @@ Lexical analysis is normally the first pass of a compiler. The lexer reads the
 raw characters and groups them into tokens, which are indivisible units, each
 with a kind, its payload, and its position in the source for user-friendly
 diagnostics. Whitespace and comments typically carry no meaning and are
-discarded, everything else becomes a token:
+discarded, everything else becomes a token, as visualized in \cref{fig:tokens}.
 
 \begin{figure}[H]
     \centering

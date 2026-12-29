@@ -92,7 +92,7 @@ or through optional and list containers, reducing the situations where
 &packages.first().unwrap()                 // &Package
 &packages.find(name == "grove")            // ?&Package
 &packages.take(5)                          // List<&Package>
-&packages.first()?.releases                 // ?List<&Release>
+&packages.first()?.releases                // ?List<&Release>
 \end{gqueryblock}
 
 Naturally, only records with storage origin may become row references. The
