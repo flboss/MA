@@ -1,0 +1,90 @@
+% !TeX root = ../main.tex
+
+\newtcblisting{titlesqlblock}{
+	listing only,
+	listing options={style=sql,basicstyle=\ttfamily\scriptsize},
+	colback=cyan700!6,
+	colframe=cyan700,
+	leftrule=2pt,
+	toprule=0pt,
+	bottomrule=0pt,
+	rightrule=0pt,
+	sharp corners,
+	boxsep=0pt,
+	top=5pt,
+	bottom=5pt,
+	left=7pt,
+	right=4pt,
+	equal height group=titlequeries,
+	before skip=0pt,
+	after skip=0pt
+}
+
+\newtcolorbox{titlegrovepanel}{
+	enhanced,
+	colback=teal700!6,
+	colframe=teal700,
+	boxrule=0pt,
+	leftrule=2pt,
+	toprule=0pt,
+	bottomrule=0pt,
+	rightrule=0pt,
+	sharp corners,
+	boxsep=0pt,
+	top=5pt,
+	bottom=5pt,
+	left=7pt,
+	right=4pt,
+	equal height group=titlequeries,
+	before skip=0pt,
+	after skip=0pt
+}
+
+\newtcolorbox{titlereleasebox}{
+	enhanced,
+	width=\linewidth,
+	colback=green700!4,
+	colframe=green700!35,
+	boxrule=0.4pt,
+	arc=1.1pt,
+	left=1.5pt,
+	right=1.5pt,
+	top=1.2pt,
+	bottom=1.2pt,
+	boxsep=0pt,
+	halign=center,
+	before skip=0pt,
+	after skip=0pt
+}
+
+\newtcolorbox{titlepackagebox}{
+	enhanced,
+	width=\linewidth,
+	colback=white,
+	colframe=teal700!45,
+	boxrule=0.5pt,
+	arc=1.6pt,
+	left=2pt,
+	right=2pt,
+	top=2.2pt,
+	bottom=2.2pt,
+	boxsep=0pt,
+	drop shadow={black!12},
+	halign=center,
+	valign=top,
+	before skip=0pt,
+	after skip=0pt
+}
+
+
+\newcommand{\titlereleasecontent}[2]{%
+	\begingroup
+	\fontsize{7pt}{7.6pt}\selectfont\ttfamily
+	\begin{tabular}{@{}c@{}}
+		\rule{0pt}{6pt}%
+		\textcolor{green700}{#1}\\[2.9pt]
+		{\fontsize{6pt}{6.8pt}\selectfont
+			\textcolor{orange700}{#2}}\rule[-1.85pt]{0pt}{0pt}%
+	\end{tabular}%
+	\endgroup
+}

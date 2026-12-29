@@ -1,0 +1,124 @@
+% !TeX root = ../main.tex
+
+\begin{titlepage}
+	\centering
+
+	\vspace*{0.05cm}
+
+	{\large Kantonsschule Im Lee Winterthur\par}
+	\vspace{0.1em}
+	{\large Maturitätsarbeit HS 2026/27\par}
+
+	\vspace{0.65cm}
+
+	{\rule{2.5cm}{1.2pt}}\par
+	\vspace{0.55cm}
+
+	{\huge \textbf{Grove} -- Design and Implementation\\[0.1em]
+	of a Query Language\\[0.1em]
+	for Relational Databases\par}
+
+	\vspace{0.6cm}
+
+	{\Large Florian Boss, 4a\par}
+	\vspace{0.15em}
+	{\normalsize Betreuung: Patrick Hnilicka\par}
+
+	\vfill
+
+	\noindent
+	\begin{minipage}[t]{0.485\linewidth}
+		\raggedright
+		{\color{cyan700}\rule[0.25em]{0.7em}{0.7em}}\hspace{0.5em}%
+		\raisebox{2.5pt}{\large\bfseries SQLite}\par
+		\vspace{0.35em}
+		\begin{titlesqlblock}
+SELECT name, version, downloads
+FROM (
+    SELECT p.name, r.version, r.downloads,
+           ROW_NUMBER() OVER (
+               PARTITION BY r.package_id
+               ORDER BY r.downloads DESC
+           ) AS pos
+    FROM packages AS p
+    JOIN releases AS r
+      ON r.package_id = p.id
+    WHERE NOT p.archived
+)
+WHERE pos <= 2
+ORDER BY name, pos;
+		\end{titlesqlblock}
+	\end{minipage}%
+	\hfill
+	\begin{minipage}[t]{0.485\linewidth}
+		\raggedright
+		{\color{teal700}\rule[0.25em]{0.7em}{0.7em}}\hspace{0.5em}%
+		\raisebox{2.5pt}{\large\bfseries Grove}\par
+		\vspace{0.35em}
+		\begin{titlegrovepanel}
+			\begin{lstlisting}[style=grovequery,basicstyle=\ttfamily\scriptsize,aboveskip=0pt,belowskip=0pt]
+packages [!archived] {
+    name,
+    top = releases
+        .sort_desc_by(downloads)
+        .take(2) {
+            version,
+            downloads,
+        },
+}
+			\end{lstlisting}
+			\vspace{-0.05cm}
+			\noindent
+			{\color{teal700!50}\rule[0.25em]{0.68\linewidth}{0.4pt}}%
+			\hfill
+			{\fontsize{6.2pt}{7.2pt}\selectfont
+				\textcolor{black!40}{version / downloads}}\par
+			\vspace{0.12cm}
+			\noindent
+			\begin{minipage}[t]{2.05cm}
+				\begin{titlepackagebox}
+					{\fontsize{7.2pt}{8pt}\selectfont\ttfamily\bfseries\color{indigo700}grass\vphantom{fg}}\par
+					\vspace{1.2pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{0.4.1}{18420}
+					\end{titlereleasebox}\par
+					\vspace{1pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{0.4.0}{15300}
+					\end{titlereleasebox}
+				\end{titlepackagebox}
+			\end{minipage}\hfill
+			\begin{minipage}[t]{2.05cm}
+				\begin{titlepackagebox}
+					{\fontsize{7.2pt}{8pt}\selectfont\ttfamily\bfseries\color{indigo700}moss\vphantom{fg}}\par
+					\vspace{1.2pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{1.2.0}{8120}
+					\end{titlereleasebox}\par
+					\vspace{1pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{1.3.0-rc.1}{690}
+					\end{titlereleasebox}
+				\end{titlepackagebox}
+			\end{minipage}\hfill
+			\begin{minipage}[t]{2.05cm}
+				\begin{titlepackagebox}
+					{\fontsize{7.2pt}{8pt}\selectfont\ttfamily\bfseries\color{indigo700}fern\vphantom{fg}}\par
+					\vspace{1.2pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{2.0.0}{5100}
+					\end{titlereleasebox}\par
+					\vspace{1pt}
+					\begin{titlereleasebox}
+						\titlereleasecontent{2.1.0}{4430}
+					\end{titlereleasebox}
+				\end{titlepackagebox}
+			\end{minipage}\par
+		\end{titlegrovepanel}
+	\end{minipage}
+
+	\vfill
+	\vspace*{4cm}
+
+	{\large Winterthur, 04.01.2027\par}
+\end{titlepage}
