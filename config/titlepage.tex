@@ -1,10 +1,10 @@
 % !TeX root = ../main.tex
 
-\newtcblisting{titlesqlblock}{
-	listing only,
-	listing options={style=sql,basicstyle=\ttfamily\scriptsize},
+\newtcolorbox{titlesqlpanel}{
+	enhanced,
 	colback=cyan700!6,
 	colframe=cyan700,
+	boxrule=0pt,
 	leftrule=2pt,
 	toprule=0pt,
 	bottomrule=0pt,
@@ -15,7 +15,6 @@
 	bottom=5pt,
 	left=7pt,
 	right=4pt,
-	equal height group=titlequeries,
 	before skip=0pt,
 	after skip=0pt
 }
@@ -35,7 +34,6 @@
 	bottom=5pt,
 	left=7pt,
 	right=4pt,
-	equal height group=titlequeries,
 	before skip=0pt,
 	after skip=0pt
 }
@@ -76,6 +74,14 @@
 	after skip=0pt
 }
 
+
+\newcommand{\titlesqlresultrow}[3]{%
+	\makebox[0.16\linewidth][l]{\textbf{\textcolor{indigo700}{#1}}}%
+	\makebox[0.235\linewidth]{}%
+	\makebox[0.21\linewidth][c]{\textcolor{green700}{#2}}%
+	\makebox[0.235\linewidth]{}%
+	\makebox[0.16\linewidth][r]{\textcolor{orange700}{#3}}%
+}
 
 \newcommand{\titlereleasecontent}[2]{%
 	\begingroup

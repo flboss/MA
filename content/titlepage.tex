@@ -32,7 +32,8 @@
 		{\color{cyan700}\rule[0.25em]{0.7em}{0.7em}}\hspace{0.5em}%
 		\raisebox{2.5pt}{\large\bfseries SQLite}\par
 		\vspace{0.35em}
-		\begin{titlesqlblock}
+		\begin{titlesqlpanel}
+			\begin{lstlisting}[style=sql,basicstyle=\ttfamily\scriptsize,aboveskip=0pt,belowskip=0pt]
 SELECT name, version, downloads
 FROM (
     SELECT p.name, r.version, r.downloads,
@@ -47,7 +48,26 @@ FROM (
 )
 WHERE pos <= 2
 ORDER BY name, pos;
-		\end{titlesqlblock}
+			\end{lstlisting}
+			\vspace{0.12cm}
+			\noindent
+			{\fontsize{6.2pt}{7.2pt}\selectfont
+				\makebox[0.12\linewidth][l]{\textcolor{black!40}{name}}%
+				{\color{cyan700!50}\rule[0.25em]{0.285\linewidth}{0.4pt}}%
+				\makebox[0.19\linewidth][c]{\textcolor{black!40}{version}}%
+				{\color{cyan700!50}\rule[0.25em]{0.215\linewidth}{0.4pt}}%
+				\makebox[0.19\linewidth][r]{\textcolor{black!40}{downloads}}}\par
+			\vspace{0.2cm}
+			{\fontsize{7pt}{8.6pt}\selectfont\ttfamily
+				\begin{tabular}{@{}c@{}}
+					\titlesqlresultrow{fern}{2.0.0}{5100}\\[1pt]
+					\titlesqlresultrow{fern}{2.1.0}{4430}\\[1pt]
+					\titlesqlresultrow{grass}{0.4.1}{18420}\\[1pt]
+					\titlesqlresultrow{grass}{0.4.0}{15300}\\[1pt]
+					\titlesqlresultrow{moss}{1.2.0}{8120}\\[1pt]
+					\titlesqlresultrow{moss}{1.3.0-rc.1}{690}
+				\end{tabular}\par}
+		\end{titlesqlpanel}
 	\end{minipage}%
 	\hfill
 	\begin{minipage}[t]{0.485\linewidth}
@@ -67,13 +87,13 @@ packages [!archived] {
         },
 }
 			\end{lstlisting}
-			\vspace{-0.05cm}
+			\vspace{0.12cm}
 			\noindent
 			{\color{teal700!50}\rule[0.25em]{0.68\linewidth}{0.4pt}}%
 			\hfill
 			{\fontsize{6.2pt}{7.2pt}\selectfont
 				\textcolor{black!40}{version / downloads}}\par
-			\vspace{0.12cm}
+			\vspace{0.2cm}
 			\noindent
 			\begin{minipage}[t]{2.05cm}
 				\begin{titlepackagebox}
