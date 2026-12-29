@@ -28,32 +28,32 @@ hierarchy. The tables remain flat, and the connection exists only as matching
 values.
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|l|l|}
-		\hline
-		\texttt{id}            & \texttt{name} & \texttt{email}    \\
-		\hline
-		\textcolor{pink700}{1} & Alice         & alice@example.com \\
-		\textcolor{blue700}{2} & Bob           & bob@example.com   \\
-		\hline
-	\end{tabular}
-	\caption{Example table \mono{users}.}
-	\label{tab:users}
+    \centering
+    \begin{tabular}{|c|l|l|}
+        \hline
+        \texttt{id}            & \texttt{name} & \texttt{email}    \\
+        \hline
+        \textcolor{pink700}{1} & Alice         & alice@example.com \\
+        \textcolor{blue700}{2} & Bob           & bob@example.com   \\
+        \hline
+    \end{tabular}
+    \caption{Example table \mono{users}.}
+    \label{tab:users}
 \end{table}
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|c|c|}
-		\hline
-		\texttt{id} & \texttt{user\_id}      & \texttt{total} \\
-		\hline
-		1           & \textcolor{pink700}{1} & 42.00          \\
-		2           & \textcolor{pink700}{1} & 99.50          \\
-		3           & \textcolor{blue700}{2} & 7.00           \\
-		\hline
-	\end{tabular}
-	\caption{Example table \mono{orders}, with \mono{user\_id} as a foreign key into \mono{users}.}
-	\label{tab:orders}
+    \centering
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \texttt{id} & \texttt{user\_id}      & \texttt{total} \\
+        \hline
+        1           & \textcolor{pink700}{1} & 42.00          \\
+        2           & \textcolor{pink700}{1} & 99.50          \\
+        3           & \textcolor{blue700}{2} & 7.00           \\
+        \hline
+    \end{tabular}
+    \caption{Example table \mono{orders}, with \mono{user\_id} as a foreign key into \mono{users}.}
+    \label{tab:orders}
 \end{table}
 
 The shape of such a relationship is described by its cardinality
@@ -70,39 +70,39 @@ require an additional join table holding one foreign key per side, as shown in
 \cref{tab:user-roles}.
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|l|}
-		\hline
-		\texttt{id} & \texttt{name} \\
-		\hline
-		1           & admin         \\
-		2           & editor        \\
-		\hline
-	\end{tabular}
-	\caption{Example table \mono{roles}.}
-	\label{tab:roles}
+    \centering
+    \begin{tabular}{|c|l|}
+        \hline
+        \texttt{id} & \texttt{name} \\
+        \hline
+        1           & admin         \\
+        2           & editor        \\
+        \hline
+    \end{tabular}
+    \caption{Example table \mono{roles}.}
+    \label{tab:roles}
 \end{table}
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|c|}
-		\hline
-		\texttt{user\_id}      & \texttt{role\_id} \\
-		\hline
-		\textcolor{pink700}{1} & 1                 \\
-		\textcolor{pink700}{1} & 2                 \\
-		\textcolor{blue700}{2} & 2                 \\
-		\hline
-	\end{tabular}
-	\caption{Example join table \mono{user\_roles}, with foreign keys into \mono{users} and \mono{roles}.}
-	\label{tab:user-roles}
+    \centering
+    \begin{tabular}{|c|c|}
+        \hline
+        \texttt{user\_id}      & \texttt{role\_id} \\
+        \hline
+        \textcolor{pink700}{1} & 1                 \\
+        \textcolor{pink700}{1} & 2                 \\
+        \textcolor{blue700}{2} & 2                 \\
+        \hline
+    \end{tabular}
+    \caption{Example join table \mono{user\_roles}, with foreign keys into \mono{users} and \mono{roles}.}
+    \label{tab:user-roles}
 \end{table}
 
 \begin{figure}[H]
-	\centering
-	\input{figures/rel_cardinalities.tikz}
-	\caption{Table relationships by cardinality, with foreign key targets indicated by arrows.}
-	\label{fig:cardinalities}
+    \centering
+    \input{figures/rel_cardinalities.tikz}
+    \caption{Table relationships by cardinality, with foreign key targets indicated by arrows.}
+    \label{fig:cardinalities}
 \end{figure}
 
 Tables are combined by comparing foreign keys with the primary keys they refer
@@ -114,20 +114,20 @@ comparisons, for example \mono{user\_roles} joined with \mono{users} on one
 side and with \mono{roles} on the other.
 
 \begin{table}[H]
-	\centering
-	\footnotesize
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabular}{|c|l|l|c|c|c|}
-		\hline
-		\texttt{users.id}         & \texttt{users.name}         & \texttt{users.email}                    & \texttt{orders.id} & \texttt{orders.user\_id} & \texttt{orders.total} \\
-		\hline
-		\textcolor{pink700}{1}    & Alice                       & alice@example.com                       & 1                  & \textcolor{pink700}{1}   & 42.00                 \\
-		\textcolor{pink700!40}{1} & \textcolor{black!40}{Alice} & \textcolor{black!40}{alice@example.com} & 2                  & \textcolor{pink700}{1}   & 99.50                 \\
-		\textcolor{blue700}{2}    & Bob                         & bob@example.com                         & 3                  & \textcolor{blue700}{2}   & 7.00                  \\
-		\hline
-	\end{tabular}
-	\caption{Rows resulting from joining \mono{users} with \mono{orders} on the \mono{orders.user\_id} foreign key.}
-	\label{tab:join}
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|c|l|l|c|c|c|}
+        \hline
+        \texttt{users.id}         & \texttt{users.name}         & \texttt{users.email}                    & \texttt{orders.id} & \texttt{orders.user\_id} & \texttt{orders.total} \\
+        \hline
+        \textcolor{pink700}{1}    & Alice                       & alice@example.com                       & 1                  & \textcolor{pink700}{1}   & 42.00                 \\
+        \textcolor{pink700!40}{1} & \textcolor{black!40}{Alice} & \textcolor{black!40}{alice@example.com} & 2                  & \textcolor{pink700}{1}   & 99.50                 \\
+        \textcolor{blue700}{2}    & Bob                         & bob@example.com                         & 3                  & \textcolor{blue700}{2}   & 7.00                  \\
+        \hline
+    \end{tabular}
+    \caption{Rows resulting from joining \mono{users} with \mono{orders} on the \mono{orders.user\_id} foreign key.}
+    \label{tab:join}
 \end{table}
 
 \input{content/foundations/sql}

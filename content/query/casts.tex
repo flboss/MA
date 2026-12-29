@@ -19,7 +19,7 @@ following kinds, where \mono{T} and \mono{U} signify any other type expression
 and an ellipsis (\mono{...}) signifies a repeating pattern:
 
 \begin{enumerate}
-	\item Scalar type keywords: \mono{Int}, \mono{Dec}, \mono{Float}, \mono{Bool}, \mono{String}, \mono{Bytes}, \mono{Duration} and \mono{Instant}
+    \item Scalar type keywords: \mono{Int}, \mono{Dec}, \mono{Float}, \mono{Bool}, \mono{String}, \mono{Bytes}, \mono{Duration} and \mono{Instant}
   \item \mono{?T} for optionals
   \item \mono{List<T>} for lists
   \item \mono{(T, U, ...)} for tuples
@@ -84,30 +84,30 @@ true as Int                       // 1
 The supported infallible conversions accepted by \mono{as} are listed below.
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|l|}
-		\hline
-		\textbf{From}  & \textbf{To}                            & \textbf{Behavior}                                 \\
-		\hline
-		\mono{Int}     & \mono{Float}                           & nearest \mono{f64} (exact within range)           \\
-		\mono{Int}     & \mono{Dec}                             & exact conversion                                  \\
-		\mono{Int}     & \mono{String}                          & base 10 text                                      \\
-		\mono{Float}   & \mono{Int}                             & truncate toward zero                              \\
-		\mono{Float}   & \mono{Dec}                             & exact within precision; abort on \mono{NaN}       \\
-		\mono{Float}   & \mono{String}                          & base 10 text with decimal point (\mono{f} suffix) \\
-		\mono{Dec}     & \mono{Int}                             & truncate toward zero                              \\
-		\mono{Dec}     & \mono{Float}                           & nearest \mono{f64}                                \\
-		\mono{Dec}     & \mono{String}                          & base 10 text with decimal point                   \\
-		\mono{Bool}    & \mono{Int}                             & \mono{0} or \mono{1}                              \\
-		\mono{Bool}    & \mono{String}                          & \mono{"true"} or \mono{"false"}                   \\
-		\mono{String}  & \mono{Bytes}                           & raw UTF-8 bytes                                   \\
-		\mono{Instant} & \mono{String}                          & RFC 3339 text                                     \\
-		Enum           & underlying \mono{Int} or \mono{String} & variant's underlying value                        \\
-		\hline
-	\end{tabular}
-	\caption{Infallible casts performed by \mono{as}.}
-	\label{tab:infallible-casts}
+    \centering
+    \small
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{From}  & \textbf{To}                            & \textbf{Behavior}                                 \\
+        \hline
+        \mono{Int}     & \mono{Float}                           & nearest \mono{f64} (exact within range)           \\
+        \mono{Int}     & \mono{Dec}                             & exact conversion                                  \\
+        \mono{Int}     & \mono{String}                          & base 10 text                                      \\
+        \mono{Float}   & \mono{Int}                             & truncate toward zero                              \\
+        \mono{Float}   & \mono{Dec}                             & exact within precision; abort on \mono{NaN}       \\
+        \mono{Float}   & \mono{String}                          & base 10 text with decimal point (\mono{f} suffix) \\
+        \mono{Dec}     & \mono{Int}                             & truncate toward zero                              \\
+        \mono{Dec}     & \mono{Float}                           & nearest \mono{f64}                                \\
+        \mono{Dec}     & \mono{String}                          & base 10 text with decimal point                   \\
+        \mono{Bool}    & \mono{Int}                             & \mono{0} or \mono{1}                              \\
+        \mono{Bool}    & \mono{String}                          & \mono{"true"} or \mono{"false"}                   \\
+        \mono{String}  & \mono{Bytes}                           & raw UTF-8 bytes                                   \\
+        \mono{Instant} & \mono{String}                          & RFC 3339 text                                     \\
+        Enum           & underlying \mono{Int} or \mono{String} & variant's underlying value                        \\
+        \hline
+    \end{tabular}
+    \caption{Infallible casts performed by \mono{as}.}
+    \label{tab:infallible-casts}
 \end{table}
 
 For the conversion of \mono{Instant} and \mono{Duration} values to numeric
@@ -129,27 +129,27 @@ the target type's representable range.
 \end{gqueryblock}
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|l|}
-		\hline
-		\textbf{From}               & \textbf{To}    & \textbf{Behavior}                                    \\
-		\hline
-		\mono{String}               & \mono{Int}     & strict numeric parse                                 \\
-		\mono{String}               & \mono{Float}   & strict numeric parse; checked finite                 \\
-		\mono{String}               & \mono{Dec}     & strict numeric parse                                 \\
-		\mono{String}               & \mono{Bool}    & \mono{true}/\mono{false}, case-insensitive           \\
-		\mono{String}               & \mono{Instant} & accepted timestamp forms (see below)                 \\
-		\mono{Int}                  & \mono{Bool}    & \mono{0} or \mono{1}                                 \\
-		\mono{Bytes}                & \mono{String}  & valid UTF-8 only                                     \\
-		\mono{Float}                & \mono{Int}     & finite, no fractional component, in \mono{i64} range \\
-		\mono{Dec}                  & \mono{Int}     & no fractional component, in \mono{i64} range         \\
-		\mono{Float}                & \mono{Dec}     & finite, representable                                \\
-		\mono{String} or \mono{Int} & Enum           & matches a variant's underlying value                 \\
-		\hline
-	\end{tabular}
-	\caption{Fallible casts performed by \mono{as?}.}
-	\label{tab:fallible-casts}
+    \centering
+    \small
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{From}               & \textbf{To}    & \textbf{Behavior}                                    \\
+        \hline
+        \mono{String}               & \mono{Int}     & strict numeric parse                                 \\
+        \mono{String}               & \mono{Float}   & strict numeric parse; checked finite                 \\
+        \mono{String}               & \mono{Dec}     & strict numeric parse                                 \\
+        \mono{String}               & \mono{Bool}    & \mono{true}/\mono{false}, case-insensitive           \\
+        \mono{String}               & \mono{Instant} & accepted timestamp forms (see below)                 \\
+        \mono{Int}                  & \mono{Bool}    & \mono{0} or \mono{1}                                 \\
+        \mono{Bytes}                & \mono{String}  & valid UTF-8 only                                     \\
+        \mono{Float}                & \mono{Int}     & finite, no fractional component, in \mono{i64} range \\
+        \mono{Dec}                  & \mono{Int}     & no fractional component, in \mono{i64} range         \\
+        \mono{Float}                & \mono{Dec}     & finite, representable                                \\
+        \mono{String} or \mono{Int} & Enum           & matches a variant's underlying value                 \\
+        \hline
+    \end{tabular}
+    \caption{Fallible casts performed by \mono{as?}.}
+    \label{tab:fallible-casts}
 \end{table}
 
 The fallible cast result and target type is wrapped in an optional as part of

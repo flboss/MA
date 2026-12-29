@@ -25,11 +25,11 @@ significance beyond lexical analysis and are therefore not forwarded to the
 parser. Line comments are initiated by \mono{//} and discard everything until
 the next line break, while block comments are delimited by \mono{/*} and
 \mono{*/}, and may be nested.\footnote{
-	Many older languages like C, for instance, end a block comment at the first
-	closing sequence (\mono{*/}) they encounter, such comments can therefore not
-	be nested. Some newer compilers instead opt to track nesting using a depth
-	counter, allowing nested block comments. This can be useful when including
-	example code snippets inside comments, for example.
+    Many older languages like C, for instance, end a block comment at the first
+    closing sequence (\mono{*/}) they encounter, such comments can therefore not
+    be nested. Some newer compilers instead opt to track nesting using a depth
+    counter, allowing nested block comments. This can be useful when including
+    example code snippets inside comments, for example.
 }
 An unclosed block comment produces a diagnostic.
 
@@ -58,9 +58,9 @@ Punctuation and operators are recognized directly from their characters. Based
 on the first character, either a token is directly emitted if there is no
 ambiguity, or pairs such as \mono{==}, \mono{<=}, \mono{!=}, \mono{\&\&}, and
 \mono{||} are disambiguated by peeking at the following character.\footnote{
-	The Grove query lexer works with one character of lookahead, which means that
-	every decision by the lexer is taken knowing one character beyond the current
-	cursor.
+    The Grove query lexer works with one character of lookahead, which means that
+    every decision by the lexer is taken knowing one character beyond the current
+    cursor.
 }
 
 \subsubsection{Literal decoding}
@@ -135,21 +135,21 @@ Token sequences for selected tricky syntax are listed in
 \cref{tab:lexer-tokens}:
 
 \begin{table}[H]
-	\centering
-	\footnotesize
-	\renewcommand{\arraystretch}{0.95}
-	\begin{tabular}{|l|l|}
-		\hline
-		\textbf{Source}   & \textbf{Token sequence}                                                              \\
-		\hline
-		\mono{??.name}    & \mono{QuestionDot(2)},~~\mono{Ident("name")}                                         \\
-		\mono{as? Int}    & \mono{AsQuestion},~~\mono{Int}                                                       \\
-		\mono{as ?Int}    & \mono{As},~~\mono{Question(1)},~~\mono{Int}                                          \\
-		\mono{trio.2.1}   & \mono{Ident("trio")},~~\mono{Dot},~~\mono{IntLit(2)},~~\mono{Dot},~~\mono{IntLit(1)} \\
-		\mono{\$\$.abs()} & \mono{Dollar(2)},~~\mono{Dot},~~\mono{Ident("abs")},~~\mono{LParen},~~\mono{RParen}  \\
-		\mono{hex"00 ff"} & \mono{BytesLit([0, 255])}                                                            \\
-		\hline
-	\end{tabular}
-	\caption{Tokenizations of selected query syntax.}
-	\label{tab:lexer-tokens}
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{0.95}
+    \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Source}   & \textbf{Token sequence}                                                              \\
+        \hline
+        \mono{??.name}    & \mono{QuestionDot(2)},~~\mono{Ident("name")}                                         \\
+        \mono{as? Int}    & \mono{AsQuestion},~~\mono{Int}                                                       \\
+        \mono{as ?Int}    & \mono{As},~~\mono{Question(1)},~~\mono{Int}                                          \\
+        \mono{trio.2.1}   & \mono{Ident("trio")},~~\mono{Dot},~~\mono{IntLit(2)},~~\mono{Dot},~~\mono{IntLit(1)} \\
+        \mono{\$\$.abs()} & \mono{Dollar(2)},~~\mono{Dot},~~\mono{Ident("abs")},~~\mono{LParen},~~\mono{RParen}  \\
+        \mono{hex"00 ff"} & \mono{BytesLit([0, 255])}                                                            \\
+        \hline
+    \end{tabular}
+    \caption{Tokenizations of selected query syntax.}
+    \label{tab:lexer-tokens}
 \end{table}

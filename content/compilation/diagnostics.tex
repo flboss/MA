@@ -36,15 +36,15 @@ pub type DiagStr = Cow<'static, str>;
 
 Each label references a specific span in the source and carries its own
 message\footnote{
-	Some values such as many of the messages carried by diagnostics are dynamic,
-	due to being dependent on specifics such as the name of the affected item,
-	however many other strings are constant, such as help texts and other
-	diagnostic components. As a systems language, Rust offers tight control over
-	memory, which this diagnostics structure takes advantage of, avoiding
-	unnecessary runtime heap allocations for compile-time constant strings, by
-	using the \mono{Cow} (Clone-on-write) smart pointer, which in this case holds
-	either a static string reference (\mono{\&'static str}) or an owned,
-	heap-allocated, dynamically generated string (\mono{String}).
+    Some values such as many of the messages carried by diagnostics are dynamic,
+    due to being dependent on specifics such as the name of the affected item,
+    however many other strings are constant, such as help texts and other
+    diagnostic components. As a systems language, Rust offers tight control over
+    memory, which this diagnostics structure takes advantage of, avoiding
+    unnecessary runtime heap allocations for compile-time constant strings, by
+    using the \mono{Cow} (Clone-on-write) smart pointer, which in this case holds
+    either a static string reference (\mono{\&'static str}) or an owned,
+    heap-allocated, dynamically generated string (\mono{String}).
 }
 and one of two styles. Primary labels mark the main location of a problem,
 while secondary labels point at related locations which are relevant to the
@@ -74,22 +74,22 @@ The digits are assigned stably within each phase, they do not encode further
 sub-categorization.
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|}
-		\hline
-		\textbf{Phase}     & \textbf{Prefix} \\
-		\hline
-		Schema lexer       & \mono{SL}       \\
-		Schema parser      & \mono{SP}       \\
-		Schema validation  & \mono{SV}       \\
-		Query lexer        & \mono{QL}       \\
-		Query parser       & \mono{QP}       \\
-		Query type checker & \mono{QT}       \\
-		\hline
-	\end{tabular}
-	\caption{Diagnostic code prefixes by compiler phase.}
-	\label{tab:diagnostic-prefixes}
+    \centering
+    \small
+    \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Phase}     & \textbf{Prefix} \\
+        \hline
+        Schema lexer       & \mono{SL}       \\
+        Schema parser      & \mono{SP}       \\
+        Schema validation  & \mono{SV}       \\
+        Query lexer        & \mono{QL}       \\
+        Query parser       & \mono{QP}       \\
+        Query type checker & \mono{QT}       \\
+        \hline
+    \end{tabular}
+    \caption{Diagnostic code prefixes by compiler phase.}
+    \label{tab:diagnostic-prefixes}
 \end{table}
 
 The compiler phases are designed to collect several independent errors in one

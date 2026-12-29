@@ -91,18 +91,18 @@ example through just another list operation.
 \subsubsection{Shape utilities}
 
 \begin{itemize}
-	\item \mono{.flatten()} removes exactly one level of list nesting, as
-		introduced with navigation in \cref{sec:query-field-navigation}. It can be
-		chained to collapse deeper nesting.
-	\item \mono{.compact()} drops \mono{none} values from a \mono{List<?T>},
-		unwraps the rest and returns \mono{List<T>}, preserving order.
-	\item \mono{.transpose()} turns a \mono{List<?T>} into a \mono{?List<T>},
-		yielding \mono{some(list)} only when every element is present. An empty
-		list transposes to \mono{some([])}.
-	\item \mono{.join(sep)} concatenates all elements of a \mono{List<String>}
-		with a separator. An empty list yields an empty string.
-	\item \mono{.extend(other)} appends another list.
-	\item \mono{.contains(needle)} tests membership by equality.
+    \item \mono{.flatten()} removes exactly one level of list nesting, as
+        introduced with navigation in \cref{sec:query-field-navigation}. It can be
+        chained to collapse deeper nesting.
+    \item \mono{.compact()} drops \mono{none} values from a \mono{List<?T>},
+        unwraps the rest and returns \mono{List<T>}, preserving order.
+    \item \mono{.transpose()} turns a \mono{List<?T>} into a \mono{?List<T>},
+        yielding \mono{some(list)} only when every element is present. An empty
+        list transposes to \mono{some([])}.
+    \item \mono{.join(sep)} concatenates all elements of a \mono{List<String>}
+        with a separator. An empty list yields an empty string.
+    \item \mono{.extend(other)} appends another list.
+    \item \mono{.contains(needle)} tests membership by equality.
 \end{itemize}
 
 \begin{gqueryblock}

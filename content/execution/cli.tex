@@ -25,9 +25,9 @@ standard output on success.
 
 The \mono{repl} command starts an interactive session. Invoking the binary with
 a schema argument alone also defaults to launching the REPL.\footnote{
-	A REPL is an interactive shell that \textbf{R}eads user input,
-	\textbf{E}valuates it, \textbf{P}rints the result, and \textbf{L}oops. Other
-	such examples include Python, browser consoles, and SQLite.
+    A REPL is an interactive shell that \textbf{R}eads user input,
+    \textbf{E}valuates it, \textbf{P}rints the result, and \textbf{L}oops. Other
+    such examples include Python, browser consoles, and SQLite.
 }
 
 Storage is selected with the \mono{--backend <BACKEND>} argument, where the
@@ -45,11 +45,11 @@ execution are temporarily disabled. A complete list of CLI arguments and
 options can be obtained by invoking the binary without any arguments.
 
 Compiler diagnostics are written to standard error,\footnote{
-	In the POSIX standard, \mono{stdout} (standard output) carries ordinary
-	program output, which may be machine-readable or piped into further programs,
-	while \mono{stderr} (standard error) is the output channel for diagnostics,
-	logs, and errors, reaching the terminal separately even when \mono{stdout} is
-	piped elsewhere.
+    In the POSIX standard, \mono{stdout} (standard output) carries ordinary
+    program output, which may be machine-readable or piped into further programs,
+    while \mono{stderr} (standard error) is the output channel for diagnostics,
+    logs, and errors, reaching the terminal separately even when \mono{stdout} is
+    piped elsewhere.
 }
 while command-line execution outcomes are additionally distinguished by exit
 status, with exit code \mono{0} indicating a successful command outcome,
@@ -63,21 +63,21 @@ or query compilation errors.
 Result value rendering supports different display modes:
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|p{0.62\linewidth}|}
-		\hline
-		\textbf{Mode}         & \textbf{Description}                                                                    \\
-		\hline
-		\mono{raw}            & Simple context-free linear renderer                                                     \\
-		\mono{inline}         & Schema-aware simple linear renderer                                                     \\
-		\mono{table}          & Tabular formatter (only for flat lists of records/tuples)                               \\
-		\mono{vertical}       & Nesting-optimized human renderer using vertical arrangement                             \\
-		\mono{auto} (default) & Automatic choice between \mono{table}/\mono{vertical}/\mono{inline} based on data shape \\
-		\hline
-	\end{tabular}
-	\caption{Output value formatting modes.}
-	\label{tab:cli-output-modes}
+    \centering
+    \small
+    \begin{tabular}{|l|p{0.62\linewidth}|}
+        \hline
+        \textbf{Mode}         & \textbf{Description}                                                                    \\
+        \hline
+        \mono{raw}            & Simple context-free linear renderer                                                     \\
+        \mono{inline}         & Schema-aware simple linear renderer                                                     \\
+        \mono{table}          & Tabular formatter (only for flat lists of records/tuples)                               \\
+        \mono{vertical}       & Nesting-optimized human renderer using vertical arrangement                             \\
+        \mono{auto} (default) & Automatic choice between \mono{table}/\mono{vertical}/\mono{inline} based on data shape \\
+        \hline
+    \end{tabular}
+    \caption{Output value formatting modes.}
+    \label{tab:cli-output-modes}
 \end{table}
 
 With the automatic setting enabled, the tabular formatting is selected for
@@ -89,10 +89,10 @@ into making nested structure visible at a glance, an example of which can be
 seen in \cref{fig:vertical-render}.
 
 \begin{figure}[H]
-	\centering
-	\includegraphics[width=0.5\linewidth]{figures/vertical-render.png}
-	\caption{Complex example query output value rendered using the \mono{vertical} renderer.}
-	\label{fig:vertical-render}
+    \centering
+    \includegraphics[width=0.5\linewidth]{figures/vertical-render.png}
+    \caption{Complex example query output value rendered using the \mono{vertical} renderer.}
+    \label{fig:vertical-render}
 \end{figure}
 
 Rendering honors configurable limits for total width, defaulting to the
@@ -113,10 +113,10 @@ surrounding information in a visually polished way, such as the example in
 \cref{fig:diagnostic-render}.
 
 \begin{figure}[H]
-	\centering
-	\includegraphics[width=0.9\linewidth]{figures/diagnostic-render.png}
-	\caption{Rendered compiler diagnostic.}
-	\label{fig:diagnostic-render}
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/diagnostic-render.png}
+    \caption{Rendered compiler diagnostic.}
+    \label{fig:diagnostic-render}
 \end{figure}
 
 \subsubsection{REPL}

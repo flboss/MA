@@ -18,23 +18,23 @@ set of scalar types depending on the specific method, because they operate on
 the list elements directly.
 
 \begin{itemize}
-	\item \mono{.sum()} sums numeric or \mono{Duration} values and returns
-	    \mono{?T}.
-	\item \mono{.avg()} averages numeric, \mono{Instant},\footnote{
+    \item \mono{.sum()} sums numeric or \mono{Duration} values and returns
+        \mono{?T}.
+    \item \mono{.avg()} averages numeric, \mono{Instant},\footnote{
           \mono{Instant}s can be averaged by taking the average offsets from
           the first element, but a point in time does not have inherent
           addition semantics, therefore \mono{sum()} over \mono{Instant} is not
           supported.
-	    }
-	    or \mono{Duration} values and returns \mono{?T}. \mono{Int} averages
-	    truncate toward zero without implicit type promotion.\footnote{
-	        SQLite automatically promotes integers to floats when used in an
-	        \mono{AVG(...)} aggregate function.
-	    }
-	\item \mono{.max()} and \mono{.min()} require an element type \mono{T} with
-	    defined value order, and return \mono{?T}. Ordering a float \mono{NaN}
-	    causes the query to abort, even when the schema disables
-	    \mono{float\_checks}.
+        }
+        or \mono{Duration} values and returns \mono{?T}. \mono{Int} averages
+        truncate toward zero without implicit type promotion.\footnote{
+            SQLite automatically promotes integers to floats when used in an
+            \mono{AVG(...)} aggregate function.
+        }
+    \item \mono{.max()} and \mono{.min()} require an element type \mono{T} with
+        defined value order, and return \mono{?T}. Ordering a float \mono{NaN}
+        causes the query to abort, even when the schema disables
+        \mono{float\_checks}.
 \end{itemize}
 
 \begin{gqueryblock}
@@ -55,15 +55,15 @@ input lists. Refer to \cref{sec:query-collection-operations} for an explanation
 of the method suffixes.
 
 \begin{itemize}
-	\item \mono{.len()} returns the number of elements as an \mono{Int}. It is
-	    the only reduction here that is always defined and therefore not
-	    optional.
-	\item \mono{.sum\_over(key)} sums the key expression's evaluated values and
-	    returns \mono{?K}. The key expression's type must be summable.
-	\item \mono{.avg\_over(key)} averages the key values and returns \mono{?K}.
-	    The key expression's type must be averageable.
-	\item \mono{.max\_by(key)} and \mono{.min\_by(key)} return the element with
-	    the greatest or smallest ordered computed key.
+    \item \mono{.len()} returns the number of elements as an \mono{Int}. It is
+        the only reduction here that is always defined and therefore not
+        optional.
+    \item \mono{.sum\_over(key)} sums the key expression's evaluated values and
+        returns \mono{?K}. The key expression's type must be summable.
+    \item \mono{.avg\_over(key)} averages the key values and returns \mono{?K}.
+        The key expression's type must be averageable.
+    \item \mono{.max\_by(key)} and \mono{.min\_by(key)} return the element with
+        the greatest or smallest ordered computed key.
 \end{itemize}
 
 \begin{gqueryblock}

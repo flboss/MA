@@ -23,10 +23,10 @@ provenance enables tracing a value to a table and to specific rows, providing
 information for a mutation operation. Certain operations always produce records
 without storage provenance, such as projections, record literals, \mono{map}
 over lists, or \mono{let} bindings,\footnote{
-	A value bound by \mono{let} is a snapshot of data which remains unchanged
-	across mutation statements. It can therefore not guarantee up-to-date
-	storage provenance, as its corresponding rows might have been deleted since
-	it was bound.
+    A value bound by \mono{let} is a snapshot of data which remains unchanged
+    across mutation statements. It can therefore not guarantee up-to-date
+    storage provenance, as its corresponding rows might have been deleted since
+    it was bound.
 }
 even when the input values are tracable. Such values are ordinary data and
 cannot serve as mutation targets. Eligibility of a specific expression as a
@@ -80,9 +80,9 @@ A row reference points to an existing stored row without copying it or carrying
 any of its data. It is created with the unary \mono{\&} operator inside
 \mono{insert} or \mono{update} argument expressions from the storage provenance
 data of records, by discarding the record value itself.\footnote{
-	In practice, the compiler will have determined during liveness analysis that
-	no data is required, and will have skipped fetching it from storage in the
-	first place.
+    In practice, the compiler will have determined during liveness analysis that
+    no data is required, and will have skipped fetching it from storage in the
+    first place.
 }
 The row reference operation works on individual records with storage identity,
 or through optional and list containers, reducing the situations where

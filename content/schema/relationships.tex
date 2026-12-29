@@ -22,30 +22,30 @@ referenced. The arrow connector encodes ownership, with \mono{=} for owning and
 relationship cardinality by indicating whether the opposite side of the
 relationship references one (\mono{>}) or many (\mono{>>}) rows on that
 terminator's side. \footnote{
-	Intuitively, the double-sided arrow can split into two unidirectional arrows,
-	each indicating how many of the opposite struct the arrow's origin side
-	relates with. For example, a many-to-one relationship's \mono{<<=>} can be
-	thought of as a many-arrow \mono{<<=}, pointing from a parent to many
-	children (left side), as well as a one-arrow \mono{=>}, pointing from a child
-	to a single parent (right side).
+    Intuitively, the double-sided arrow can split into two unidirectional arrows,
+    each indicating how many of the opposite struct the arrow's origin side
+    relates with. For example, a many-to-one relationship's \mono{<<=>} can be
+    thought of as a many-arrow \mono{<<=}, pointing from a parent to many
+    children (left side), as well as a one-arrow \mono{=>}, pointing from a child
+    to a single parent (right side).
 }
 This gives five double-sided arrows encoding differnet relationship kinds:
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|l|l|l|l|l|}
-		\hline
-		\textbf{Arrow} & \textbf{Cardinality} & \textbf{Ownership} \\
-		\hline
-		\mono{ <->}    & one-to-one (1:1)     & none               \\
-		\mono{ <=>}    & one-to-one (1:1)     & right owns left    \\
-		\mono{<<->}    & many-to-one (N:1)    & none               \\
-		\mono{<<=>}    & many-to-one (N:1)    & right owns left    \\
-		\mono{<<->>}   & many-to-many (N:M)   & none               \\
-		\hline
-	\end{tabular}
-	\caption{Relationship arrows encoding cardinality and ownership.}
-	\label{tab:relation-arrows}
+    \centering
+    \begin{tabular}{|l|l|l|l|l|}
+        \hline
+        \textbf{Arrow} & \textbf{Cardinality} & \textbf{Ownership} \\
+        \hline
+        \mono{ <->}    & one-to-one (1:1)     & none               \\
+        \mono{ <=>}    & one-to-one (1:1)     & right owns left    \\
+        \mono{<<->}    & many-to-one (N:1)    & none               \\
+        \mono{<<=>}    & many-to-one (N:1)    & right owns left    \\
+        \mono{<<->>}   & many-to-many (N:M)   & none               \\
+        \hline
+    \end{tabular}
+    \caption{Relationship arrows encoding cardinality and ownership.}
+    \label{tab:relation-arrows}
 \end{table}
 
 The struct on the opposite side of the relationship serves as each endpoint
@@ -61,20 +61,20 @@ corresponding column, other than the underlying tables' relation through keys
 as described in the relationship declaration.
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|l|l|l|}
-		\hline
-		\textbf{Kind} & \textbf{Left field}  & \textbf{Right field}        \\
-		\hline
-		\mono{ <->}   & \mono{\&?Right}      & \mono{\&?Left}              \\
-		\mono{ <=>}   & \mono{\&Right}       & \mono{Left} or \mono{?Left} \\
-		\mono{<<->}   & \mono{\&?Right}      & \mono{\&List<Left>}         \\
-		\mono{<<=>}   & \mono{\&Right}       & \mono{List<Left>}           \\
-		\mono{<<->>}  & \mono{\&List<Right>} & \mono{\&List<Left>}         \\
-		\hline
-	\end{tabular}
-	\caption{Endpoint field shapes as required by each relationship arrow, with \mono{Left} and \mono{Right} as the structs on the left and right side of the relationship, respectively.}
-	\label{tab:relation-endpoints}
+    \centering
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{Kind} & \textbf{Left field}  & \textbf{Right field}        \\
+        \hline
+        \mono{ <->}   & \mono{\&?Right}      & \mono{\&?Left}              \\
+        \mono{ <=>}   & \mono{\&Right}       & \mono{Left} or \mono{?Left} \\
+        \mono{<<->}   & \mono{\&?Right}      & \mono{\&List<Left>}         \\
+        \mono{<<=>}   & \mono{\&Right}       & \mono{List<Left>}           \\
+        \mono{<<->>}  & \mono{\&List<Right>} & \mono{\&List<Left>}         \\
+        \hline
+    \end{tabular}
+    \caption{Endpoint field shapes as required by each relationship arrow, with \mono{Left} and \mono{Right} as the structs on the left and right side of the relationship, respectively.}
+    \label{tab:relation-endpoints}
 \end{table}
 
 The left endpoint of an owning relationship cannot be optional, because an
@@ -147,11 +147,11 @@ rel Release.package <<=> Package.releases
 
 \mono{Release} is the left (child) endpoint and \mono{Package} the
 right (parent) endpoint.\footnote{
-	The endpoint whose underlying table carries the foreign key is named first in
-	a \mono{rel} declaration to match the order in which their corresponding
-	underlying tables need to be named in the declaration's second part with the
-	\mono{->} fk arrow pointing towards the right. It also leads to the struct,
-	whose ownership is being defined, being mentioned first.
+    The endpoint whose underlying table carries the foreign key is named first in
+    a \mono{rel} declaration to match the order in which their corresponding
+    underlying tables need to be named in the declaration's second part with the
+    \mono{->} fk arrow pointing towards the right. It also leads to the struct,
+    whose ownership is being defined, being mentioned first.
 }
 The right struct declares the owning \mono{List<T>} field, as required by the
 relationship's cardinality, and the left struct declares the non-optional
@@ -186,8 +186,8 @@ many-to-one, with the main difference being that a one-to-one relationship also
 asserts at most one matching left row per right row, triggering a data
 integrity error when the reference is read if the data breaks this
 contract.\footnote{
-	This is typically enforced by applying a uniqueness constraint on the FK
-	column in the database, however this is not strictly required.
+    This is typically enforced by applying a uniqueness constraint on the FK
+    column in the database, however this is not strictly required.
 }
 With the ownership semantics, deleting a release deletes its signature if
 present.

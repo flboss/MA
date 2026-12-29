@@ -92,23 +92,23 @@ offset and absent limit at the beginning of a chain, and with arguments
 pair as shown in \cref{tab:window-constraints}:
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|l|l|}
-		\hline
-		\textbf{Operation}   & \textbf{New offset} & \textbf{New limit}        & \textbf{Sort Order} \\
-		\hline
-		\mono{take(n)}       & $o$                 & $\min(l, n)$              & -                   \\
-		\mono{skip(n)}       & $o + \min(n, l)$    & $\max(l - n, 0)$          & -                   \\
-		\mono{first()}       & $o$                 & $\min(l, 1)$              & -                   \\
-		\mono{nth(i)}        & $o + \min(i, l)$    & $\min(\max(l - i, 0), 1)$ & -                   \\
-		\mono{take\_back(n)} & $o$                 & $\min(l, n)$              & reversed            \\
-		\mono{skip\_back(n)} & $o + \min(n, l)$    & $\max(l - n, 0)$          & reversed            \\
-		\mono{last()}        & $o$                 & $\min(l, 1)$              & reversed            \\
-		\hline
-	\end{tabular}
-	\caption{Window operations applied to the current offset and limit.}
-	\label{tab:window-constraints}
+    \centering
+    \small
+    \begin{tabular}{|l|l|l|l|}
+        \hline
+        \textbf{Operation}   & \textbf{New offset} & \textbf{New limit}        & \textbf{Sort Order} \\
+        \hline
+        \mono{take(n)}       & $o$                 & $\min(l, n)$              & -                   \\
+        \mono{skip(n)}       & $o + \min(n, l)$    & $\max(l - n, 0)$          & -                   \\
+        \mono{first()}       & $o$                 & $\min(l, 1)$              & -                   \\
+        \mono{nth(i)}        & $o + \min(i, l)$    & $\min(\max(l - i, 0), 1)$ & -                   \\
+        \mono{take\_back(n)} & $o$                 & $\min(l, n)$              & reversed            \\
+        \mono{skip\_back(n)} & $o + \min(n, l)$    & $\max(l - n, 0)$          & reversed            \\
+        \mono{last()}        & $o$                 & $\min(l, 1)$              & reversed            \\
+        \hline
+    \end{tabular}
+    \caption{Window operations applied to the current offset and limit.}
+    \label{tab:window-constraints}
 \end{table}
 
 Operations constraining the end of the windows cause the sorting direction
@@ -152,10 +152,10 @@ finish evaluating the query, with the sort, skip, and take nodes marked for
 skipping at runtime, when the executor would normally apply them.
 
 \begin{figure}[H]
-	\centering
-	\resizebox{0.9\linewidth}{!}{\input{figures/pushdown_chain.tikz}}
-	\caption{Pushdown of a filter, sort, and window chain of operations into fetch constraints and runtime rewrites.}
-	\label{fig:pushdown-chain}
+    \centering
+    \resizebox{0.9\linewidth}{!}{\input{figures/pushdown_chain.tikz}}
+    \caption{Pushdown of a filter, sort, and window chain of operations into fetch constraints and runtime rewrites.}
+    \label{fig:pushdown-chain}
 \end{figure}
 
 Each runtime rewrite is attached to the tree node it belongs to by its node id
@@ -163,7 +163,7 @@ and is aware of the fetch trigger where its pushdown chain originates. During
 evaluation, the node ids of fetch triggers are recorded as their constrained
 fetches are run, which a method node verifies before applying its replacement
 operation.\footnote{
-	In Grove's current state, this additional verification is redundant, but if
-	pushdown operations unsupported by some future backends were added, it would
-	become relevant.
+    In Grove's current state, this additional verification is redundant, but if
+    pushdown operations unsupported by some future backends were added, it would
+    become relevant.
 }

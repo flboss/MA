@@ -12,15 +12,15 @@ expressions of the same type.
 Operators bind from highest to lowest precedence as follows:
 
 \begin{enumerate}
-	\item Postfix operations: method calls, tuple access, and casts
-	\item Unary \mono{-}, \mono{!}, and \mono{\&} (row references covered in
-		\cref{sec:query-row-references})
-	\item \mono{*}, \mono{/}, \mono{\%}, and \mono{mod}
-	\item \mono{+} and \mono{-}
-	\item \mono{<}, \mono{>}, \mono{<=}, and \mono{>=}
-	\item \mono{==}, \mono{!=}, and \mono{in}
-	\item \mono{\&\&}
-	\item \mono{||}
+    \item Postfix operations: method calls, tuple access, and casts
+    \item Unary \mono{-}, \mono{!}, and \mono{\&} (row references covered in
+        \cref{sec:query-row-references})
+    \item \mono{*}, \mono{/}, \mono{\%}, and \mono{mod}
+    \item \mono{+} and \mono{-}
+    \item \mono{<}, \mono{>}, \mono{<=}, and \mono{>=}
+    \item \mono{==}, \mono{!=}, and \mono{in}
+    \item \mono{\&\&}
+    \item \mono{||}
 \end{enumerate}
 
 All binary operators are left-associative. Precedence can be overridden and
@@ -43,25 +43,25 @@ the following table of valid operations. There is no implicit numeric
 promotion.
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|l|l|}
-		\hline
-		\textbf{Left}                           & \textbf{Right}                          & \textbf{Operators}     & \textbf{Result} \\
-		\hline
-		\mono{Int}                              & \mono{Int}                              & \mono{+ - * / \% mod}  & \mono{Int}      \\
-		\mono{Float}                            & \mono{Float}                            & \mono{+ - * / \% mod}  & \mono{Float}    \\
-		\mono{Dec}                              & \mono{Dec}                              & \mono{+ - * / \% mod}  & \mono{Dec}      \\
-		\mono{Instant}                          & \mono{Duration}                         & \mono{+ -}             & \mono{Instant}  \\
-		\mono{Instant}                          & \mono{Instant}                          & \mono{~~-}             & \mono{Duration} \\
-		\mono{Duration}                         & \mono{Duration}                         & \mono{+ -~~~~~\% mod}  & \mono{Duration} \\
-		\mono{Duration}                         & \mono{Duration}                         & \mono{~~~~~~/}         & \mono{Dec}      \\
-		\mono{Duration}                         & \mono{Int}, \mono{Float}, or \mono{Dec} & \mono{~~~~* /}         & \mono{Duration} \\
-		\mono{Int}, \mono{Float}, or \mono{Dec} & \mono{Duration}                         & \mono{~~~~*}           & \mono{Duration} \\
-		\hline
-	\end{tabular}
-	\caption{Binary arithmetic valid type combinations.}
-	\label{tab:arithmetic-types}
+    \centering
+    \small
+    \begin{tabular}{|l|l|l|l|}
+        \hline
+        \textbf{Left}                           & \textbf{Right}                          & \textbf{Operators}     & \textbf{Result} \\
+        \hline
+        \mono{Int}                              & \mono{Int}                              & \mono{+ - * / \% mod}  & \mono{Int}      \\
+        \mono{Float}                            & \mono{Float}                            & \mono{+ - * / \% mod}  & \mono{Float}    \\
+        \mono{Dec}                              & \mono{Dec}                              & \mono{+ - * / \% mod}  & \mono{Dec}      \\
+        \mono{Instant}                          & \mono{Duration}                         & \mono{+ -}             & \mono{Instant}  \\
+        \mono{Instant}                          & \mono{Instant}                          & \mono{~~-}             & \mono{Duration} \\
+        \mono{Duration}                         & \mono{Duration}                         & \mono{+ -~~~~~\% mod}  & \mono{Duration} \\
+        \mono{Duration}                         & \mono{Duration}                         & \mono{~~~~~~/}         & \mono{Dec}      \\
+        \mono{Duration}                         & \mono{Int}, \mono{Float}, or \mono{Dec} & \mono{~~~~* /}         & \mono{Duration} \\
+        \mono{Int}, \mono{Float}, or \mono{Dec} & \mono{Duration}                         & \mono{~~~~*}           & \mono{Duration} \\
+        \hline
+    \end{tabular}
+    \caption{Binary arithmetic valid type combinations.}
+    \label{tab:arithmetic-types}
 \end{table}
 
 Any other combination triggers a compile error.
@@ -92,9 +92,9 @@ the dividend's, whereas \mono{mod} is the Euclidean remainder operator whose
 result is always non-negative. The former pairs naturally with integer division
 which truncates toward zero, whereas the latter can be useful when the
 semantics require a non-negative result.\footnote{
-	In the context of databases, this may be useful for clock arithmetic (e.g.
-	finding the remaining minutes to the next full hour), cyclic positions (e.g.
-	weekdays from a days offset), or normalizing a value into a fixed range.
+    In the context of databases, this may be useful for clock arithmetic (e.g.
+    finding the remaining minutes to the next full hour), cyclic positions (e.g.
+    weekdays from a days offset), or normalizing a value into a fixed range.
 }
 
 \begin{gqueryblock}
@@ -135,9 +135,9 @@ instead be cast explicitly, as in \mono{(downloads as Dec) +
 \label{sec:query-comparison}
 
 Comparison operators are \mono{==}, \mono{!=},\footnote{
-	Grove opts to use the more common \mono{!=} symbol to represent the not-equal
-	operation, over \mono{<>} as defined by the SQL standard (although many SQL
-	databases accept both operators).
+    Grove opts to use the more common \mono{!=} symbol to represent the not-equal
+    operation, over \mono{<>} as defined by the SQL standard (although many SQL
+    databases accept both operators).
 }
 \mono{<}, \mono{>}, \mono{<=}, and \mono{>=}. Equality is structural and
 defined for compatible types. Ordering is defined only for types with a total

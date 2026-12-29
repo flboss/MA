@@ -14,10 +14,10 @@ everywhere scalar types are. The remaining nestable composite types every query
 type can be built from are the following:
 
 \begin{itemize}
-	\item \mono{?T} is an optional type, whose value of the inner type \mono{T} may be present or absent.
-	\item \mono{List<T>} is an ordered, homogenous collection of variable size containing values of type \mono{T}.
-	\item \mono{(T, U, ...)} is a tuple holding a fixed number of elements with heterogenous types.
-	\item \mono{\{field\_a: T, field\_b: U, ...\}} is a record with a fixed set of named fields and heterogenous types.
+    \item \mono{?T} is an optional type, whose value of the inner type \mono{T} may be present or absent.
+    \item \mono{List<T>} is an ordered, homogenous collection of variable size containing values of type \mono{T}.
+    \item \mono{(T, U, ...)} is a tuple holding a fixed number of elements with heterogenous types.
+    \item \mono{\{field\_a: T, field\_b: U, ...\}} is a record with a fixed set of named fields and heterogenous types.
 \end{itemize}
 
 All of the composite types may nest indefinitely, which includes optionals. For
@@ -31,8 +31,8 @@ Lists preserve order and duplicates. \mono{List<T>} and \mono{?List<T>} are
 distinct, with an absent list being a distinct value from an empty list.
 
 An enum's nominal\footnote{
-	Nominal types are ones whose compatibility is determined by their declared
-	names as opposed to matching just based on their structure.
+    Nominal types are ones whose compatibility is determined by their declared
+    names as opposed to matching just based on their structure.
 }
 value variants are constructed with their enum and variant designations, such
 as \mono{ReleaseChannel::Stable}, with these values being interchangable only
@@ -115,14 +115,14 @@ the digits are case-insensitive, their count must be even and spaces, tabs, and
 underscores are ignored as visual spacers. Base64\autocite{rfc4648} payloads
 use the standard alphabet with strict padding, and unused trailing bits must be
 zero.\footnote{
-	Base64 represents binary data in an alphabet consisting of 64 ASCII symbols,
-	which are a--z, A--Z, 0--9, + and /. A single character represents six bits,
-	with the smallest grouping that avoid splitting bytes being four characters,
-	representing three bytes. When input has a byte count that is not a multiple
-	of three, the final group requires padding to four characters using either
-	two or three trailing \mono{=} characters, and in order for the encoding to
-	be canonical, the unused bits of the present characters in the final group
-	must be zeroed.
+    Base64 represents binary data in an alphabet consisting of 64 ASCII symbols,
+    which are a--z, A--Z, 0--9, + and /. A single character represents six bits,
+    with the smallest grouping that avoid splitting bytes being four characters,
+    representing three bytes. When input has a byte count that is not a multiple
+    of three, the final group requires padding to four characters using either
+    two or three trailing \mono{=} characters, and in order for the encoding to
+    be canonical, the unused bits of the present characters in the final group
+    must be zeroed.
 }
 
 \paragraph{Booleans} \mono{Bool}
@@ -343,13 +343,13 @@ indicating whether the float is \mono{NaN}, or whether it is none of
 supports \mono{.round\_dp(n)}, where \mono{n} is a non-negative integer
 argument, which rounds the value to \mono{n} decimal digits after the decimal
 point.\footnote{
-	For rounding away decimal digits, half to even rounding, also known as
-	Banker's rounding, is used, which rounds to the nearest even number if it is
-	exactly in between its two neighbors. This is a tie-breaking rule without
-	bias towards positive/negative infinity, or toward/away from zero, which
-	minimizes the error after several rounding operations. It is also the default
-	rounding mode used in standard IEEE 754 binary floating-point operations for
-	this reason.
+    For rounding away decimal digits, half to even rounding, also known as
+    Banker's rounding, is used, which rounds to the nearest even number if it is
+    exactly in between its two neighbors. This is a tie-breaking rule without
+    bias towards positive/negative infinity, or toward/away from zero, which
+    minimizes the error after several rounding operations. It is also the default
+    rounding mode used in standard IEEE 754 binary floating-point operations for
+    this reason.
 }
 
 \begin{gqueryblock}

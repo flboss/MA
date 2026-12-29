@@ -51,14 +51,14 @@ They compose normally with filters, sorts and other methods, and are applied
 sequentially in source order.
 
 \begin{itemize}
-	\item \mono{.skip(n)} discards the first \mono{n} elements;
-	  \mono{.skip\_back(n)} discards the last \mono{n}.
-	\item \mono{.take(n)} retains the first \mono{n} elements and discards the rest;
-	  \mono{.take\_back(n)} discards everything except the last \mono{n}.
-	\item \mono{.first()}, \mono{.last()}, and \mono{.nth(n)} discard everything
-	  except one element and return an optional single value. \mono{nth} takes a
-	  zero-based index and supports negative indices, counting from the back.
-	\item \mono{.reverse()} reverses the list element order.
+    \item \mono{.skip(n)} discards the first \mono{n} elements;
+      \mono{.skip\_back(n)} discards the last \mono{n}.
+    \item \mono{.take(n)} retains the first \mono{n} elements and discards the rest;
+      \mono{.take\_back(n)} discards everything except the last \mono{n}.
+    \item \mono{.first()}, \mono{.last()}, and \mono{.nth(n)} discard everything
+      except one element and return an optional single value. \mono{nth} takes a
+      zero-based index and supports negative indices, counting from the back.
+    \item \mono{.reverse()} reverses the list element order.
 \end{itemize}
 
 Negative bounds for \mono{take}, \mono{skip}, \mono{take\_back}, and

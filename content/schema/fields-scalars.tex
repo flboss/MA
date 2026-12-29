@@ -16,23 +16,23 @@ in a single column, while composite values occupy several.
 Grove supports eight distinct scalar types:
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|l|l|l|}
-		\hline
-		\textbf{Type}   & \textbf{Definition}           & \textbf{Storage}        \\
-		\hline
-		\mono{Int}      & signed 64-bit integer         & \mono{INTEGER}          \\
-		\mono{Float}    & IEEE-754 double (64-bit)      & \mono{REAL}             \\
-		\mono{Dec}      & exact decimal (rust\_decimal) & 13-byte \mono{BLOB}     \\
-		\mono{String}   & UTF-8 text                    & \mono{TEXT}             \\
-		\mono{Bytes}    & opaque bytes                  & \mono{BLOB}             \\
-		\mono{Bool}     & boolean                       & \mono{INTEGER} (0 or 1) \\
-		\mono{Instant}  & point in time                 & 12-byte \mono{BLOB}     \\
-		\mono{Duration} & time span                     & 12-byte \mono{BLOB}     \\
-		\hline
-	\end{tabular}
-	\caption{Grove scalar types and their storage representation (with the SQLite storage backend).}
-	\label{tab:scalar-types}
+    \centering
+    \begin{tabular}{|l|l|l|}
+        \hline
+        \textbf{Type}   & \textbf{Definition}           & \textbf{Storage}        \\
+        \hline
+        \mono{Int}      & signed 64-bit integer         & \mono{INTEGER}          \\
+        \mono{Float}    & IEEE-754 double (64-bit)      & \mono{REAL}             \\
+        \mono{Dec}      & exact decimal (rust\_decimal) & 13-byte \mono{BLOB}     \\
+        \mono{String}   & UTF-8 text                    & \mono{TEXT}             \\
+        \mono{Bytes}    & opaque bytes                  & \mono{BLOB}             \\
+        \mono{Bool}     & boolean                       & \mono{INTEGER} (0 or 1) \\
+        \mono{Instant}  & point in time                 & 12-byte \mono{BLOB}     \\
+        \mono{Duration} & time span                     & 12-byte \mono{BLOB}     \\
+        \hline
+    \end{tabular}
+    \caption{Grove scalar types and their storage representation (with the SQLite storage backend).}
+    \label{tab:scalar-types}
 \end{table}
 
 \mono{Int} is a signed 64-bit integer, while \mono{Float} is an IEEE-754

@@ -15,8 +15,8 @@ representation directly, for example by walking an abstract syntax tree or
 executing byte code. Many systems combine both approaches, for example a
 runtime may interpret an internal representation and decide to JIT-compile some
 portions to native code.\footnote{
-	Just-in-time (JIT) compilation translates code into native machine code at
-	runtime, often to speed up frequently executed parts of a program.
+    Just-in-time (JIT) compilation translates code into native machine code at
+    runtime, often to speed up frequently executed parts of a program.
 }
 This overview disregards optimizations, which are transformations preserving
 semantics, aimed at optimizing a program's performance or resource usage,
@@ -32,10 +32,10 @@ diagnostics. Whitespace and comments typically carry no meaning and are
 discarded, everything else becomes a token:
 
 \begin{figure}[H]
-	\centering
-	\input{figures/comp_tokens.tikz}
-	\caption{Possible tokenization of a simple SQL query.}
-	\label{fig:tokens}
+    \centering
+    \input{figures/comp_tokens.tikz}
+    \caption{Possible tokenization of a simple SQL query.}
+    \label{fig:tokens}
 \end{figure}
 
 Keywords such as \mono{SELECT} are recognised by lookup in a fixed table, while
@@ -50,15 +50,15 @@ tree that mirrors the grammatical structure of the input. A grammar is a set of
 language rules describing how language constructs are built and how they
 combine, for example that a comparison consists of two expressions joined by an
 operator.\footnote{
-	Grammars are often written in a standardized notation, such as Extended
-	Backus-Naur Form (EBNF), which defines a formal syntax to specify a
-	language's syntax rules.
+    Grammars are often written in a standardized notation, such as Extended
+    Backus-Naur Form (EBNF), which defines a formal syntax to specify a
+    language's syntax rules.
 }
 The tree the parser produces is an abstract syntax tree (AST).\footnote{
-	Some parsers first build the concrete syntax tree, also called the parse
-	tree, which in contrast records every token and derivation step, and is
-	simplified into the AST in an additional step. Many parsers skip this
-	intermediate form and emit AST nodes directly.
+    Some parsers first build the concrete syntax tree, also called the parse
+    tree, which in contrast records every token and derivation step, and is
+    simplified into the AST in an additional step. Many parsers skip this
+    intermediate form and emit AST nodes directly.
 }
 Similarly to a token, each node has a kind, naming the represented construct, a
 payload and a source position. The payload stores its specifics, which may
@@ -71,10 +71,10 @@ itself, such as parentheses and commas, which only perform grouping. It keeps
 only the nesting structure:
 
 \begin{figure}[H]
-	\centering
-	\input{figures/comp_ast.tikz}
-	\caption{Abstract syntax tree for \mono{-total + 2 * 3}.}
-	\label{fig:ast}
+    \centering
+    \input{figures/comp_ast.tikz}
+    \caption{Abstract syntax tree for \mono{-total + 2 * 3}.}
+    \label{fig:ast}
 \end{figure}
 
 Precedence and associativity are concretized by the tree shape according to the
@@ -96,8 +96,8 @@ Semantic analysis checks meaning against the source language's rules. Name
 resolution connects each identifier to the declaration or data it refers to,
 following scoping rules, where names belong to scopes, scopes nest, and
 declarations in an inner scope may shadow ones in an outer one.\footnote{
-	Shadowing means an inner declaration hides an outer declaration of the same
-	name. Within the inner scope, the name then refers to the inner declaration.
+    Shadowing means an inner declaration hides an outer declaration of the same
+    name. Within the inner scope, the name then refers to the inner declaration.
 }
 Type checking then verifies that every source construct is applied to values of
 suitable types, according to specific rules for each construct. For example, a

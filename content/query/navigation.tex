@@ -12,23 +12,23 @@ result cardinality depends on whether the input is a single record or a
 collection of them.
 
 \begin{table}[H]
-	\centering
-	\small
-	\begin{tabular}{|l|l|}
-		\hline
-		\textbf{Expression}                              & \textbf{Result type}       \\
-		\hline
-		\mono{packages}                                  & \mono{List<Package>}       \\
-		\mono{packages.name}                             & \mono{List<String>}        \\
-		\mono{packages.releases}                         & \mono{List<List<Release>>} \\
-		\mono{packages.releases.flatten()}               & \mono{List<Release>}       \\
-		\mono{packages.forked\_from}                     & \mono{List<?Package>}      \\
-		\mono{\{name = "grove", downloads = 123\}.name}  & \mono{String}              \\
-		\mono{\{inner = \{value = 1\}\}.inner.value}     & \mono{Int}                 \\
-		\hline
-	\end{tabular}
-	\caption{Navigation shapes and their resulting types.}
-	\label{tab:navigation}
+    \centering
+    \small
+    \begin{tabular}{|l|l|}
+        \hline
+        \textbf{Expression}                              & \textbf{Result type}       \\
+        \hline
+        \mono{packages}                                  & \mono{List<Package>}       \\
+        \mono{packages.name}                             & \mono{List<String>}        \\
+        \mono{packages.releases}                         & \mono{List<List<Release>>} \\
+        \mono{packages.releases.flatten()}               & \mono{List<Release>}       \\
+        \mono{packages.forked\_from}                     & \mono{List<?Package>}      \\
+        \mono{\{name = "grove", downloads = 123\}.name}  & \mono{String}              \\
+        \mono{\{inner = \{value = 1\}\}.inner.value}     & \mono{Int}                 \\
+        \hline
+    \end{tabular}
+    \caption{Navigation shapes and their resulting types.}
+    \label{tab:navigation}
 \end{table}
 
 When navigating over a list, if the navigated field's type itself is a list,

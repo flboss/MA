@@ -70,18 +70,18 @@ chained, which is how join tables are queried against. \mono{users} joined with
 membership:
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|l@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}}l|}
-		\hline
-		\texttt{user} & \tiny\texttt{user\_roles.}\footnotesize\texttt{user\_id} & \tiny\texttt{user\_roles.}\footnotesize\texttt{role\_id} & \texttt{role} \\
-		\arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
-		Alice         & 1                                                        & 1                                                        & admin         \\
-		Alice         & 1                                                        & 2                                                        & editor        \\
-		Bob           & 2                                                        & 2                                                        & editor        \\
-		\arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
-	\end{tabular}
-	\caption{Rows from joining \mono{users} through \mono{user\_roles} to \mono{roles}.}
-	\label{tab:memberships}
+    \centering
+    \begin{tabular}{|l@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}\color{black!40}}c@{\hspace{\tabcolsep}\color{black!40}\vrule}>{\hspace{\tabcolsep}}l|}
+        \hline
+        \texttt{user} & \tiny\texttt{user\_roles.}\footnotesize\texttt{user\_id} & \tiny\texttt{user\_roles.}\footnotesize\texttt{role\_id} & \texttt{role} \\
+        \arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
+        Alice         & 1                                                        & 1                                                        & admin         \\
+        Alice         & 1                                                        & 2                                                        & editor        \\
+        Bob           & 2                                                        & 2                                                        & editor        \\
+        \arrayrulecolor{black}\cline{1-1}\arrayrulecolor{black!40}\cline{2-3}\arrayrulecolor{black}\cline{4-4}
+    \end{tabular}
+    \caption{Rows from joining \mono{users} through \mono{user\_roles} to \mono{roles}.}
+    \label{tab:memberships}
 \end{table}
 
 Unlike the inner join, outer joins keep all rows, including ones without a
@@ -105,9 +105,9 @@ JOIN users AS manager ON employee.manager_id = manager.id;
 \mono{NULL} marks a value as absent or unknown. Conceptually, it is itself not
 a value but the absence of one. In practice, \mono{NULL} is a special sentinel
 value,\footnote{
-	A sentinel value is a special value marking a condition such as the end of
-	data or a missing result, and it should be distinct from every valid data
-	value.
+    A sentinel value is a special value marking a condition such as the end of
+    data or a missing result, and it should be distinct from every valid data
+    value.
 }
 which, unlike \mono{0} or the empty string, which are ordinary values of their
 respective types, is distinct from every value of every type. Such unknown
@@ -151,17 +151,17 @@ GROUP BY user_id;
 This returns one row per user:
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|c|c|}
-		\hline
-		\texttt{user\_id} & \texttt{order\_count} & \texttt{total\_spent} \\
-		\hline
-		1                 & 2                     & 141.50                \\
-		2                 & 1                     & 7.00                  \\
-		\hline
-	\end{tabular}
-	\caption{Orders aggregated per user.}
-	\label{tab:order-totals}
+    \centering
+    \begin{tabular}{|c|c|c|}
+        \hline
+        \texttt{user\_id} & \texttt{order\_count} & \texttt{total\_spent} \\
+        \hline
+        1                 & 2                     & 141.50                \\
+        2                 & 1                     & 7.00                  \\
+        \hline
+    \end{tabular}
+    \caption{Orders aggregated per user.}
+    \label{tab:order-totals}
 \end{table}
 
 \mono{HAVING} filters groups after aggregation, mirroring how \mono{WHERE}
@@ -247,18 +247,18 @@ number 1. The output order itself is unspecified without an outer \mono{ORDER
 BY}.
 
 \begin{table}[H]
-	\centering
-	\begin{tabular}{|c|c|c|c|}
-		\hline
-		\texttt{id} & \texttt{user\_id}      & \texttt{total} & \texttt{rn} \\
-		\hline
-		1           & \textcolor{pink700}{1} & 42.00          & 2           \\
-		2           & \textcolor{pink700}{1} & 99.50          & 1           \\
-		3           & \textcolor{blue700}{2} & 7.00           & 1           \\
-		\hline
-	\end{tabular}
-	\caption{Orders numbered per user by descending total.}
-	\label{tab:row-number}
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        \texttt{id} & \texttt{user\_id}      & \texttt{total} & \texttt{rn} \\
+        \hline
+        1           & \textcolor{pink700}{1} & 42.00          & 2           \\
+        2           & \textcolor{pink700}{1} & 99.50          & 1           \\
+        3           & \textcolor{blue700}{2} & 7.00           & 1           \\
+        \hline
+    \end{tabular}
+    \caption{Orders numbered per user by descending total.}
+    \label{tab:row-number}
 \end{table}
 
 Other window functions include \mono{RANK()}, which numbers with gaps for ties,
@@ -284,8 +284,8 @@ a default value, if the schema defines one. Omitting \mono{WHERE} in
 \mono{BEGIN} and \mono{COMMIT} form a transaction. Either all of them take
 effect or, if any fails and the transaction is rolled back with
 \mono{ROLLBACK}, none does. This makes transactions atomic.\footnote{
-	Atomicity describes the property of an operation which is either carried out
-	in full or not at all, with no partial result.
+    Atomicity describes the property of an operation which is either carried out
+    in full or not at all, with no partial result.
 }
 
 \subsubsection{Defining structure}

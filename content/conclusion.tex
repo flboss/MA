@@ -19,46 +19,46 @@ development process and considering the result it was worthwhile. Yet,
 countless possibilities for further improvement and extension remain:
 
 \begin{itemize}
-	\item \textbf{Bytecode compilation and query linearization~~} The executor
-		currently walks the typed syntax tree and evaluates each node directly,
-		somewhat limiting what can be done in terms of optimizations. Compiling
-		queries into bytecode with an intermediate representation, thereby
-		flattening the nested syntax tree into linear instructions, would reduce
-		interpretation overhead and more easily expose the whole query to
-		optimizations applied directly on the intermediate instructions, enabling
-		optimizations such as dead code elimination, more general static analysis,
-		reuse or storage of compiled queries, and in general moving more
-		computation to compile time. It would, however, require rewriting a large
-		part of the project and add considerable complexity, far exceeding the
-		available timeframe, which is why it was not pursued.
-	\item \textbf{Type conversion tooling~~} Setting up Grove with an existing
-		database currently requires mapping columns and values to the available
-		types manually, which could feasibly be automated using a utility that
-		automatically inspects and converts database types, especially by
-		converting into the \mono{Dec}, \mono{Instant}, and \mono{Duration}
-		formats where they are suitable.
-	\item \textbf{Schema modification~~} Databases are validated against the
-		schema, but there is no automated equivalent to data definition language
-		statements or migrations. Schema creation and evolution mechanisms would
-		require additional design considerations around transforming existing data
-		and ownership graphs.
-	\item \textbf{Derived values and fields~~} Dynamically calculated derived
-		fields, roughly analogous to SQL views, could provide reusable computed
-		values instead of requiring they be reconstructed in every query.
-	\item \textbf{Language extensions~~} Further language features could include
-		handling of query aborts (potentially redesigned as panics), procedural
-		constructs such as loops and mutable variables, string interpolation in the
-		style of Rust's \mono{format!()} family of macros or Python's f-strings,
-		and timezone support for \mono{Instant}s, to name a few.
-	\item \textbf{Detailed query statistics~~} Currently, only phase timings are
-		supported under the \mono{--stats} flag. More detailed information about
-		individual operations, fetched rows, chosen plans and optimizations would
-		improve the inspectability of performance characteristics and query
-		execution.
-	\item \textbf{Additional storage backends~~} Only SQLite is currently
-		implemented as a storage backend. The storage interface is generic,
-		allowing further database backends with their own capabilities and
-		constraint support to be added in the future.
+    \item \textbf{Bytecode compilation and query linearization~~} The executor
+        currently walks the typed syntax tree and evaluates each node directly,
+        somewhat limiting what can be done in terms of optimizations. Compiling
+        queries into bytecode with an intermediate representation, thereby
+        flattening the nested syntax tree into linear instructions, would reduce
+        interpretation overhead and more easily expose the whole query to
+        optimizations applied directly on the intermediate instructions, enabling
+        optimizations such as dead code elimination, more general static analysis,
+        reuse or storage of compiled queries, and in general moving more
+        computation to compile time. It would, however, require rewriting a large
+        part of the project and add considerable complexity, far exceeding the
+        available timeframe, which is why it was not pursued.
+    \item \textbf{Type conversion tooling~~} Setting up Grove with an existing
+        database currently requires mapping columns and values to the available
+        types manually, which could feasibly be automated using a utility that
+        automatically inspects and converts database types, especially by
+        converting into the \mono{Dec}, \mono{Instant}, and \mono{Duration}
+        formats where they are suitable.
+    \item \textbf{Schema modification~~} Databases are validated against the
+        schema, but there is no automated equivalent to data definition language
+        statements or migrations. Schema creation and evolution mechanisms would
+        require additional design considerations around transforming existing data
+        and ownership graphs.
+    \item \textbf{Derived values and fields~~} Dynamically calculated derived
+        fields, roughly analogous to SQL views, could provide reusable computed
+        values instead of requiring they be reconstructed in every query.
+    \item \textbf{Language extensions~~} Further language features could include
+        handling of query aborts (potentially redesigned as panics), procedural
+        constructs such as loops and mutable variables, string interpolation in the
+        style of Rust's \mono{format!()} family of macros or Python's f-strings,
+        and timezone support for \mono{Instant}s, to name a few.
+    \item \textbf{Detailed query statistics~~} Currently, only phase timings are
+        supported under the \mono{--stats} flag. More detailed information about
+        individual operations, fetched rows, chosen plans and optimizations would
+        improve the inspectability of performance characteristics and query
+        execution.
+    \item \textbf{Additional storage backends~~} Only SQLite is currently
+        implemented as a storage backend. The storage interface is generic,
+        allowing further database backends with their own capabilities and
+        constraint support to be added in the future.
 \end{itemize}
 
 \subsection{Acknowledgements}
