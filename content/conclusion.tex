@@ -7,12 +7,12 @@ Grove was developed as a functional end-to-end prototype spanning the data
 model and schema language, the query language, compilation and static analysis,
 execution and storage, and a command-line interface with an interactive
 session, realizing the design goals set forth in the introduction, while
-remaining a prototype with room for further development. There were numerous
-features and approaches towards implementing them that required to be
-redesigned or evolved during development, with many learning opportunities
-along the way.
+remaining a prototype with room for further development. Throughout the
+project, there were numerous ideas and approaches towards implementing them
+that required to be redesigned or evolved during development, with many
+learning opportunities along the way.
 
-\subsection{Future work}
+\subsection{Remaining work}
 
 Countless hours of work were invested into this project; I enjoyed the
 development process and considering the result it was worthwhile. Yet,
@@ -20,10 +20,11 @@ countless possibilities for further improvement and extension remain:
 
 \begin{itemize}
 	\item \textbf{Bytecode compilation and query linearization~~} The executor
-		currently walks the typed syntax tree and evaluates each node directly.
-		Compiling queries into bytecode with an intermediate representation,
-		thereby flattening the nested syntax tree into linear instructions, would
-		reduce interpretation overhead and more easily expose the whole query to
+		currently walks the typed syntax tree and evaluates each node directly,
+		somewhat limiting what can be done in terms of optimizations. Compiling
+		queries into bytecode with an intermediate representation, thereby
+		flattening the nested syntax tree into linear instructions, would reduce
+		interpretation overhead and more easily expose the whole query to
 		optimizations applied directly on the intermediate instructions, enabling
 		optimizations such as dead code elimination, more general static analysis,
 		reuse or storage of compiled queries, and in general moving more
@@ -45,17 +46,25 @@ countless possibilities for further improvement and extension remain:
 		fields, roughly analogous to SQL views, could provide reusable computed
 		values instead of requiring they be reconstructed in every query.
 	\item \textbf{Language extensions~~} Further language features could include
-		procedural constructs such as loops and mutable variables, handling of
-		query aborts (potentially redesigned as panics), and string interpolation
-		in the style of Rust's \mono{format!()} family of macros or Python's
-		f-strings.
+		handling of query aborts (potentially redesigned as panics), procedural
+		constructs such as loops and mutable variables, string interpolation in the
+		style of Rust's \mono{format!()} family of macros or Python's f-strings,
+		and timezone support for \mono{Instant}s, to name a few.
 	\item \textbf{Detailed query statistics~~} Currently, only phase timings are
 		supported under the \mono{--stats} flag. More detailed information about
 		individual operations, fetched rows, chosen plans and optimizations would
 		improve the inspectability of performance characteristics and query
-		optimization.
+		execution.
 	\item \textbf{Additional storage backends~~} Only SQLite is currently
 		implemented as a storage backend. The storage interface is generic,
 		allowing further database backends with their own capabilities and
 		constraint support to be added in the future.
 \end{itemize}
+
+\subsection{Acknowledgements}
+
+I would like to thank \textbf{Patrick Hnilicka} for supervising this Matura
+project and for his guidance throughout.
+
+Thank you also to \textbf{my family} for proofreading and always offering their
+support.
