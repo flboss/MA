@@ -4,9 +4,9 @@
 \label{sec:compilation-diagnostics}
 
 Encountered issues are reported by all compiler phases through a shared
-diagnostic representation. A diagnostic is a structured value rather than
-merely formatted text, it records what went wrong, where in the source the
-error is located, and with which severity, while presentation is left to a
+diagnostic representation. A diagnostic is a structured value, as opposed to
+just a formatted error text, it records what went wrong, where in the source
+the error is located, and with which severity, while presentation is left to a
 separate layer. This model is used by both schema and query compilation,
 enabling everything to share a renderer which presents the diagnostic with the
 affected source snippets and corresponding labels to the user.
@@ -36,15 +36,15 @@ pub type DiagStr = Cow<'static, str>;
 
 Each label references a specific span in the source and carries its own
 message\footnote{
-	Some values such as messages carried by diagnostics are dynamic, due to being
-	dependent on specifics such as the name of the affected item, however many
-	other strings are constant, such as help texts and other diagnostic
-	components. As a systems language, Rust offers tight control over memory,
-	which diagnostics take advantage of by avoiding unnecessary runtime heap
-	allocations for compile-time constant strings, using the \mono{Cow}
-	(Clone-on-write) smart pointer, which in this case holds either a static
-	string reference (\mono{\&'static str}) or an owned, heap-allocated,
-	dynamically generated string (\mono{String}).
+	Some values such as many of the messages carried by diagnostics are dynamic,
+	due to being dependent on specifics such as the name of the affected item,
+	however many other strings are constant, such as help texts and other
+	diagnostic components. As a systems language, Rust offers tight control over
+	memory, which this diagnostics structure takes advantage of, avoiding
+	unnecessary runtime heap allocations for compile-time constant strings, by
+	using the \mono{Cow} (Clone-on-write) smart pointer, which in this case holds
+	either a static string reference (\mono{\&'static str}) or an owned,
+	heap-allocated, dynamically generated string (\mono{String}).
 }
 and one of two styles. Primary labels mark the main location of a problem,
 while secondary labels point at related locations which are relevant to the
@@ -54,19 +54,19 @@ additional context, and help suggesting a possible fix.
 
 Source positions are stored as byte spans rather than line and column pairs,
 with \mono{Span} holding a start and end byte offset into the UTF-8 source
-string. Throughout the compiler and AST, \mono{Spanned<T>} is used to wrap
-values with spans, pairing them to their source location for future diagnostic
-creation if an error occurs. As tokens get parsed into syntax nodes, and
-eventually into typed expressions, the spans are merged when they represent
-compound constructs and carried through the pipeline. Lines and columns are
-really an arbitrary concept designed specifically for human viewing, and is
-therefore responsibility of the diagnostic renderer, with byte offsets as more
-machine-level location indication that is much easier to work with in the
-compiler itself. For a rendered example diagnostic, refer to
-\cref{sec:cli-output}.
+string. Throughout the compiler and AST, the \mono{Spanned<T>} helper is used
+to wrap values with spans, pairing them to their source location for future
+diagnostic creation if an error occurs. As tokens get parsed into syntax nodes,
+and eventually into typed expressions, the spans are merged when they represent
+compound constructs, and carried through the pipeline. Lines and columns are an
+arbitrary concept designed around newline control characters specifically for
+human viewing, and is therefore responsibility of the diagnostic renderer, with
+byte offsets as more machine-level location indication that is much more
+convenient for the compiler itself to work with. For a rendered example
+diagnostic, refer to \cref{sec:cli-output}.
 
-Compiler phases assign every diagnostic a short code for stable identification,
-which is common practice to easily be able to reference specific errors in
+Every diagnostic kind is assigned a short code for stable identification, which
+is common practice to easily be able to reference specific errors in
 documentation or elsewhere. These codes begin with a two-letter phase prefix
 followed by four digits, for example \mono{QL0002} for an unclosed string
 literal in a query. The prefixes are listed in \cref{tab:diagnostic-prefixes}.
@@ -104,10 +104,10 @@ The parser offers further distinction in error reporting if invoked through a
 separate entry point for interactive input handling. In this case, it
 classifies a query containing errors as either incomplete or invalid, depending
 on whether all reported errors could be resolved by appending more input to the
-end of the source string. It tracks incomplete lexical constructs such as
-unclosed strings, for example. An outcome classified as \mono{Incomplete}
-indicates the interactive session should wait for further input instead of
-overwhelming the user with irrelevant diagnostics.
+end of the source string. Incomplete lexical constructs such as unclosed
+strings, for example, are tracked. An outcome classified as \mono{Incomplete}
+indicates the interactive session await further input instead of overwhelming
+the user with irrelevant diagnostics.
 
 Runtime errors are separate from compiler diagnostics and handled independently
 as described in \cref{sec:execution-errors}, as many of them do not correspond

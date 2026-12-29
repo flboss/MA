@@ -4,16 +4,18 @@
 \label{sec:compilation-pushdown}
 
 Pushdown planning is the second half of the same analysis pass that computes
-liveness and builds the \mono{PushdownPlan}. Its purpose is further
+liveness, building the \mono{PushdownPlan}. Its purpose is further
 optimization, by recognizing contiguous chains of list operations rooted at
 nodes triggering a storage fetch, and translating the parts that can be
 expressed exactly into a set of instructions to constrain those storage data
-fetches. Like fetch requests themselves, these constraints are
-backend-agnostic. Along with the constraints, the pushdown plan also records
-which runtime operations must be skipped or how their evaluation needs to be
-adjusted because their work was already folded into a storage fetch, and
-similarly which owning relationships should not be eagerly prefetched because
-its required data is already supplied by a constrained related fetch.
+fetches, letting the backend apply these restrictions instead of the executor
+applying the same operations by discarding unused fetched data. Like fetch
+requests themselves, such constraints are backend-agnostic. Along with the
+constraints themselves, the pushdown plan also records which runtime operations
+must be skipped or how their evaluation needs to be adjusted because their work
+was already folded into a storage fetch, and similarly which owning
+relationships should not be eagerly prefetched because their required data is
+already supplied by a constrained related fetch.
 
 The plan produced by this analysis pass, including the results of liveness
 analysis and pushdown chains, constitutes an optimization and must not affect
@@ -22,9 +24,9 @@ considering these optimizations.
 
 Through the plan, each fetch trigger node is associated with its constraints,
 the result of liveness analysis is stored as field lists per struct, and
-runtime operation rewrites and prefetch skip sites are recorded. Constraints
-describe which rows to return, in which order, and which window of them to
-keep, modeled loosely after an SQL select statement's components:
+runtime operation rewrites as well as prefetch skip sites are recorded.
+Constraints describe which rows to return, in which order, and which window of
+them to keep, modeled loosely after an SQL select statement's components:
 
 \begin{rustblock}
 pub struct FetchConstraints {
@@ -46,8 +48,8 @@ composed recursively, whereas complex operations and anything involving
 non-scalar values is always evaluated directly in the executor.
 
 Sort keys carry a field and direction, with the separate tie-breaker direction
-reversing the backend's stable ordering of equal rows, which is relevant for
-fully reversing a sort direction including tied rows.
+reversing the backend's stable ordering of equal rows, which is relevant for a
+full reversal of the sort direction including tied rows.
 
 A backend receives these constraints as part of a fetch request with the
 requested struct and field identifiers, which are only then transformed into
@@ -58,34 +60,36 @@ over the typed expression tree, starting at a fetch trigger, which can be a
 root identifier or a list-valued relationship field. The analysis maintains a
 chain state, accumulating filters, sort keys, an offset and limit window, as
 well as a chain stage and further information that is relevant for deciding
-whether an operation is compatible with the existing chain. Conceptually, the
-chain is in the \mono{Open} stage while filters and sorts may still be added,
-moves to a \mono{Front} or \mono{Back} stage once window operations constrain
-the set of rows from either end, and is terminated in a \mono{Closed} stage
-when an operation cannot be composed further. Any filters and sorts are
-accepted in the open stage, as they can be reordered internally, but if they
-occur after window operations in the source order, this order cannot be
-reversed while maintaining correctness. Predicates such as \mono{first} or
+whether an operation is compatible with the existing chain. Broadly speaking,
+the chain is in the \mono{Open} stage while filters and sorts may still be
+added, moves to a \mono{Front} or \mono{Back} stage once window operations
+constrain the set of rows from either end, and is terminated in a \mono{Closed}
+stage when an operation cannot be composed further. Any number and arrangement
+of compatible filters and sorts are accepted in the open stage, as they can be
+reordered internally without affecting correctness, but if they occur after one
+or more window operations in the source order, this order must not be reversed,
+in order to maintain correctness. Predicates such as \mono{first} and
 \mono{find} reduce the output rows to no more than one, thereby closing the
-list method chain. Optional-chained methods cannot take part in a chain, nor
-can any other method or a projection, which are to be evaluated by the executor
-itself and therefore end the pushdown chain when encountered, while retaining
-constraints accumulated before that point. Additional barriers prevent
-operations which depend on an unpushable filter or sort step from being folded
-into the chain.
+list method chain. Methods which are not part of the supported subset cannot
+take part in a chain, nor can a projection, which are to be evaluated by the
+executor itself and therefore end the pushdown chain when encountered, while
+retaining any compatible constraints accumulated before that point.
+Additionally, a filter or sort step with incompatible arguments introduces a
+barriers for further, normally pushdown-compatible operations which depend on
+being evaluated after the unpushed filter or sort.
 
-With operations accepted as part of a chain additionally come annotations for
-the corresponding syntax tree nodes as guidance for the executor, indicating
-the extent to which it must skip evaluating the operation to avoid applying it
+With operations accepted as part of a chain come annotations for the
+corresponding syntax tree nodes as guidance for the executor, indicating the
+extent to which it must skip evaluating the operation to avoid applying it
 twice.
 
 Window operations are translated into an offset and a limit transformation,
 applied on top of any existing window constraints previously encountered,
-resulting in a composition equivalent to sequential evaluation. Writing the
-current offset as $o$ and the optional limit as $l$, initialized with no offset
-and absent limit at the beginning of a chain, and with arguments as constant
-non-negative integers, applying an operation updates the pair as shown in
-\cref{tab:window-constraints}:
+resulting in a composition equivalent to their sequential evaluation. Writing
+the current offset as $o$ and the optional limit as $l$, initialized with no
+offset and absent limit at the beginning of a chain, and with arguments
+\mono{n} as constant non-negative integers, applying an operation updates the
+pair as shown in \cref{tab:window-constraints}:
 
 \begin{table}[H]
 	\centering
@@ -110,11 +114,12 @@ non-negative integers, applying an operation updates the pair as shown in
 Operations constraining the end of the windows cause the sorting direction
 associated with each recorded sort key, as well as the backend's tie breaking
 order, to be reversed, since SQL's \mono{LIMIT} and \mono{OFFSET} pagination
-clauses are only able to operate from the front\autocite{sqlite-docs}. When
-further back operations follow, the sort order must not be reversed again. When
-the order has been reversed, the executor is instructed to reverse its output
-once more after the backend has supplied it with the correctly constrained
-rows, so as to restore the intended sorting order within the segment.
+clauses are only able to operate from the front. When further back operations
+follow, the sort order must not be reversed again. When the order has been
+reversed at any point in the chain, the executor is instructed to reverse its
+output once more after the backend has supplied it with the correctly
+constrained rows, so as to restore the intended sorting order within the
+received segment.
 
 Some examples of window operations being composed and represented as
 \mono{LIMIT} and \mono{OFFSET} clauses as they would in the SQLite backend are
@@ -142,8 +147,9 @@ for \mono{any}, \mono{all} and \mono{find}, respectively.
 \cref{fig:pushdown-chain} shows a query that filters for unarchived packages,
 sorts them by \mono{name}, then applies \mono{skip(5)} and \mono{take(10)}
 window constraints, which can be fully folded into the initial root storage
-fetch. The sort, skip, and take nodes are marked for skipping at runtime, when
-the executor would normally apply them.
+fetch, leaving just a single reversal operation to be done in the executor to
+finish evaluating the query, with the sort, skip, and take nodes marked for
+skipping at runtime, when the executor would normally apply them.
 
 \begin{figure}[H]
 	\centering
@@ -152,10 +158,12 @@ the executor would normally apply them.
 	\label{fig:pushdown-chain}
 \end{figure}
 
-Each runtime rewrite is attached to the method node it belongs to by its node
-id and is aware of the fetch trigger where its pushdown chain originates.
-During evaluation, the node ids of fetch triggers are recorded as their constrained
+Each runtime rewrite is attached to the tree node it belongs to by its node id
+and is aware of the fetch trigger where its pushdown chain originates. During
+evaluation, the node ids of fetch triggers are recorded as their constrained
 fetches are run, which a method node verifies before applying its replacement
-operation. In Grove's current state, this verification is redundant, but if
-pushdown operations unsupported by some future backends were added, it would
-become relevant.
+operation.\footnote{
+	In Grove's current state, this additional verification is redundant, but if
+	pushdown operations unsupported by some future backends were added, it would
+	become relevant.
+}

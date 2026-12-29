@@ -31,9 +31,9 @@ tighter than binary operators. For example, \mono{1 + 2 as Int} is parsed like
 
 \subsubsection{Arithmetic}
 
-Unary \mono{-} negates an \mono{Int}, \mono{Float}, \mono{Dec}, or
-\mono{Duration} value. An \mono{Instant} cannot be negated, because it
-represents a point in time without an inherent sign, unless represented in a
+Unary arithmetic negation (\mono{-}) negates an \mono{Int}, \mono{Float},
+\mono{Dec}, or \mono{Duration} value. An \mono{Instant} cannot be negated, as
+it represents a point in time without an inherent sign, unless represented in a
 specific signed format, such as Gregorian calendar years. Negating
 \mono{Int::MIN} overflows, which aborts the query in checked integer arithmetic
 mode.

@@ -39,7 +39,7 @@
 	};
 
 	\draw[arrow] (pkgword) -- node[phase, right=2pt] {root fetch} (pkg.north);
-	\draw[arrow] (pkg.east) -- node[phase, above=2pt, align=center] {owning relationship\\accessed} (rel.west);
+	\draw[arrow] (pkg.east) -- node[phase, above=2pt, align=center] {owning relationship\\access} (rel.west);
 
 	% syntax tree with requirement propagation
 	\node[tnode] (root) at (0,-4.8) {Projection};
@@ -56,7 +56,7 @@
 	\draw[arrow] (inner) -- node[needlbl, above=1pt] {Whole} (version);
 
 	\node[tann, below=1pt of pkgbase] {root fetch trigger};
-	\node[tmark, below=1pt of name] {marks \texttt{Package.name}};
+	\node[tmark, below=1pt of name] {\texttt{Package.name}};
 	\node[tann, below=1pt of relbase] {relationship fetch trigger};
-	\node[tmark, below=1pt of version] {marks \texttt{Release.version}};
+	\node[tmark, below=1pt of version] {\texttt{Release.version}};
 \end{tikzpicture}

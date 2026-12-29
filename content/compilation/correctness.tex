@@ -15,9 +15,10 @@ The liveness and pushdown analyses are additional optimisations over the typed
 tree, and are designed to be conservative. When pushdown is disabled, the
 executor disregards the pushdown plan generated during static analysis, and the
 typed tree is evaluated without any liveness optimizations or operations
-handled by the storage backend, which serves as the reference semantics for the
-optimised execution. Correctness of the pushdown system is therefore tested by
-running all of the executor's unit tests through differential testing wrapper,
-which executes it twice in separate rolled-back transactions, once with and
-once without pushdown enabled, asserting full parity between the outcomes,
-including hidden provenance metadata, list order, mutations, and errors.
+handled by the storage backend through the pushdown system, which serves as the
+reference semantics for the optimized execution. Correctness of the pushdown
+system is therefore tested by running all of the executor's unit tests through
+a differential testing wrapper, which executes it twice in separate rolled-back
+transactions, once with and once without pushdown enabled, asserting full
+parity between the outcomes, including hidden provenance metadata, list order,
+mutations, and errors.

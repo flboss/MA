@@ -19,7 +19,7 @@ diagnostics encountered while scanning it into the parser's list. Lookahead
 beyond the current token is needed only once, when a projection item starts
 with an identifier and the parser must decide whether it is an alias
 (\mono{name = expression}) or an ordinary field path. All other parsing
-decisions are made from the current token alone.
+decisions are made from the current and past tokens alone.
 
 \subsubsection{Expression parser}
 
@@ -29,34 +29,35 @@ precedence, consumes operators at or above that level, and recursively parses
 the right operand with a higher minimum to build a tree that follows the
 precedence hierarchy. Recursing with an increasing precedence this way makes
 operators at the same level left-associative, while ones of lower precedence
-are left for an enclosing call. The resulting tree shape therefore encodes both
-precedence and associativity directly.
+are left for an enclosing call. The resulting syntax tree shape therefore
+encodes both precedence and associativity directly.
 
-Below binary operators, unary parsing recognises the prefix operators \mono{-},
+Below binary operators, unary parsing recognizes the prefix operators \mono{-},
 \mono{!}, and the row-reference operator \mono{\&}. Postfix parsing starts with
 a primary expression and repeatedly wraps it in another node as long as a
 postfix form follows. This loop handles field navigation, optional field
-navigation, tuple access, method calls, bracket filters, projections, and
-cast annotations. Postfix operators and casts therefore bind tighter than
-unary and binary operators, while repeated postfix operations build a
-left-associative chain. Optional chaining markers carry their depth into the
-resulting field, tuple access, or method node as an integer.
+navigation, tuple access, method calls, bracket filters, projections, and cast
+annotations. Postfix operators and casts therefore bind tighter than unary and
+binary operators, while repeated postfix operations build a left-associative
+chain. Optional chaining markers carry their depth integer into the resulting
+field, tuple access, or method node.
 
 Primary expressions fill the leaves of the parsed syntax tree, covering literal
 tokens, identifiers, enum variants, arrays, tuples and grouped expressions,
 struct literals, \mono{some(...)}, numeric type constants, and conditionals.
-Type expressions appearing after a cast are parsed separately into a type
-syntax tree as described in \cref{sec:query-casts}. Parentheses used only for
-grouping are dropped from the syntax tree, as the tree itself expresses their
-grouping function.
+Type expressions appearing after a cast are parsed separately into a small type
+syntax tree as described in \cref{sec:query-casts}. Parentheses expressing
+syntactic grouping are not carried into the syntax tree, as the tree structure
+itself expresses their grouping function.
 
 The following heavily simplified sketch illustrates this layered expression
-parser. Each function calls the next tighter-binding layer, with the binary
-layer using a precedence-climbing loop, and unary and postfix forms recursing
-on themselves, while diagnostics, spans, and most construct-specific details
-are omitted:
+parser based on the recursive descent parsing technique. Each function calls
+the next tighter-binding layer, with the binary layer using a
+precedence-climbing loop, unary and postfix forms recursing on themselves,
+while diagnostics, spans, error handling in general, and most
+construct-specific details are omitted:
 
-\begin{rustblock}
+\begin{rustblocklong}
 impl Parser {
     fn parse_expression(&mut self) -> Expr {
         self.parse_binary(0)
@@ -96,11 +97,11 @@ impl Parser {
             Token::Literal(value) => Expr::Literal(value),
             Token::Ident(name) => Expr::Ident(name),
             Token::LParen => self.parse_parenthesized(),
-            _ => Expr::Error,
+            _ => self.error(),
         }
     }
 }
-\end{rustblock}
+\end{rustblocklong}
 
 \subsubsection{Statements and syntactic normalization}
 
@@ -125,44 +126,46 @@ parsing, so later phases do not need to handle them separately:
 
 The bracket filter is the clearest example of this normalization, where the
 parser constructs an ordinary method call node named \mono{filter}, with the
-condition as its single argument. The type checker and executor therefore
-handle filtering through the same method machinery as an explicitly written
+condition as its only argument. The type checker and executor accordingly
+handle filtering through the same method machinery as an alternatively written
 \mono{.filter(...)} call instead of a dedicated node kind.
 
 Projection items without an alias are restricted syntactically to a pure path
-of identifiers and field accesses, so that the implied identifier can be
-derived from the final navigated field. If the projection entry involves any
+of identifiers and field accesses, so that the implied name can be derived from
+the final navigated field identifier. If the projection entry involves any
 other operations, the parser requires an explicit alias.
 
 \subsubsection{The untyped syntax tree}
 
 The parser's output is a \mono{QueryFile} holding a list of \mono{Statement}s,
 the last of which forms the query's output if it is an expression. Statements
-distinguish mutations, \mono{let} bindings, and expression statements, where
+distinguish mutations, \mono{let} bindings, and bare expressions, where
 expressions are recursive \mono{Expr} enum trees covering all source
-constructs. At this stage, all nodes carry source spans, and literals appear as
-decoded values, but field names, enum and variant names, and method names are
-still plain strings with no types, existence checks, or schema resolution.
+constructs. At this stage, nodes are arranged into a recursive tree, all of
+them carrying source spans, and literals appear as decoded values, but field
+names, enum and variant names, and methods are still plain strings with no
+types, existence checks, or schema resolution.
 
-Some validity checks already belong to the parser because they follow directly
-from the syntax or from local structure. These include missing or mismatched
-delimiters, empty statements, duplicate fields in a record type, duplicate
-projection spreads, mutations in an improper syntactic position or written
-without a semicolon, and unaliased complex projection items. Everything
-requiring the schema or the type system is part of the following semantic
-analysis pass, which walks and annotates the untyped syntax tree.
+Validity checks following directly from the syntax or from local structure
+already belong to the parser, these include missing or mismatched delimiters,
+empty statements, duplicate fields in a record literal, duplicate projection
+spreads, mutations in an improper syntactic position or written without a
+semicolon, and unaliased complex projection items. Everything requiring the
+schema or the type system is part of the following semantic analysis pass,
+which walks and annotates the untyped syntax tree emitted by this pass.
 
 \subsubsection{Error recovery}
 
 Just like the lexer, the parser is designed to continue after an error long
-enough to report further problems in the same run, while discarding the result.
-Its primary recovery mechanism is synchronization: on a failed construct it
-skips tokens until one from a small set of recovery points is reached, or until
-a statement-ending semicolon or end of input. Statement-level failures simply
-synchronize to the next semicolon and continue with the following statement,
-while method argument lists, arrays, tuples, and projection bodies recover per
-element by skipping to the next comma or closing delimiter, allowing an invalid
-element to be discarded while later elements are still parsed. For example, an
+enough to report further problems in the same run, while discarding the faulty
+result. Its primary recovery mechanism is synchronization: on a failed
+construct it simply requests and discards tokens until one from a small set of
+recovery points is reached, or until a statement-ending semicolon or end of
+input. Statement-level failures only synchronize to the next semicolon and
+continue with the following statement, while method argument lists, arrays,
+tuples, and projection bodies recover per element by skipping to the next comma
+or closing delimiter, allowing an invalid element to be discarded while later
+elements are still parsed, even within the same construct. For example, an
 empty argument in a method call reports a missing expression, resuming parsing
 at the following comma. Other constructs, such as conditionals, struct
 literals, and type expressions, delegate to their enclosing construct on
@@ -171,6 +174,6 @@ failure instead of recovering internally.
 The parser also records whether each error occurred at the end of the input or
 at another token, treating syntax errors indicating incomplete syntactic
 constructs, as well as incomplete lexical constructs reported by the lexer, as
-end-of-input errors, allowing the interactive parse entry point to distinguish
+input incompleteness, allowing the interactive parse entry point to distinguish
 an incomplete query that may become valid after more input from an invalid
-query, as described in \cref{sec:compilation-diagnostics}.
+query, as mentioned in \cref{sec:compilation-diagnostics}.

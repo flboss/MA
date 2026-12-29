@@ -41,11 +41,11 @@ A a constructed record is rejected because there is no corresponding storage
 row to change.
 
 \mono{insert} has different requirements because it adds rows or links. Its
-target must identify a single tracable collection, but it does not rely on its
-elements to be tracable, the target list could be empty for example. A root
+target must identify a single traceable collection, but it does not rely on its
+elements to be traceable, the target list could be empty for example. A root
 such as \mono{packages} is a \mono{List<Package>}, and an owning relationship
 collection such as a specific package's \mono{releases} field is a
-\mono{List<Release>}, both tracable to a specific database origin. Inserting
+\mono{List<Release>}, both traceable to a specific database origin. Inserting
 records there inserts new database rows and recursively its owned children as
 well. A flattened or extended list is rejected because it no longer identifies
 one collection, for instance \mono{packages.releases.flatten()} merges the
