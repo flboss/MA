@@ -19,7 +19,10 @@ expressions, method calls, \mono{let} bindings, and \mono{if}-conditionals,
 instead of basing its grammar on that of the English language, and combines it
 with a strict type system, through which queries are verified against a
 declared schema before execution, catching type errors, invalid operations, and
-many accidental mistakes at compile time instead of at runtime.
+many accidental mistakes at compile time instead of at runtime. In addition to
+the usual scalar types, Grove introduces specialized \mono{Dec},
+\mono{Instant}, and \mono{Duration} types for exact decimal and temporal
+values.
 
 The data model Grove queries are written against also differs from the flat
 table model of relational databases (\cref{sec:relational-model}), representing
